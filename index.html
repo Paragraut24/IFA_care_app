@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>IFA Care - Login</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Icons+Round" rel="stylesheet">
+</head>
+<body>
+  <div class="container login-container">
+    <div class="login-header">
+      <div class="logo-container">
+        <span class="logo-icon">🤰</span>
+      </div>
+      <h1 class="app-title">Welcome</h1>
+      <p class="app-subtitle">Iron & Folic Acid Care</p>
+    </div>
+
+    <button id="themeToggle" class="theme-toggle">
+      <span class="material-icons-round">dark_mode</span>
+    </button>
+
+    <div class="card">
+      <h2 class="card-title">Let's care for you & baby</h2>
+      <p class="card-subtitle">Track IFA tablets, symptoms, diet and doctor visits in one gentle space.</p>
+
+      <div class="role-selection">
+        <p class="role-label">I AM A</p>
+        <div class="role-buttons">
+          <button type="button" id="rolePatientBtn" class="role-btn active">
+            <span class="material-icons-round">pregnant_woman</span>
+            <span>Patient</span>
+          </button>
+          <button type="button" id="roleWorkerBtn" class="role-btn">
+            <span class="material-icons-round">medical_services</span>
+            <span>Worker</span>
+          </button>
+          <button type="button" id="roleAdminBtn" class="role-btn">
+            <span class="material-icons-round">admin_panel_settings</span>
+            <span>Admin</span>
+          </button>
+        </div>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="form-group">
+          <label for="loginName">Full Name</label>
+          <input type="text" id="loginName" placeholder="e.g. Priya Sharma" required autocomplete="name">
+        </div>
+
+        <div class="form-group">
+          <label for="loginPhone">Mobile Number</label>
+          <input type="tel" id="loginPhone" placeholder="+91 9876543210" required autocomplete="tel">
+        </div>
+
+        <!-- Area/Location Field (shown for new patients and workers) -->
+        <div class="form-group" id="areaGroup">
+          <label for="loginArea">Area / Location</label>
+          <select id="loginArea" class="form-control">
+            <option value="">Select your area</option>
+            <option value="Area A">Area A - North Zone</option>
+            <option value="Area B">Area B - South Zone</option>
+            <option value="Area C">Area C - East Zone</option>
+            <option value="Area D">Area D - West Zone</option>
+            <option value="Area E">Area E - Central Zone</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Minimum 4 characters" minlength="4" required autocomplete="current-password">
+        </div>
+
+        <div id="loginMessage" class="login-message" style="display: none;"></div>
+
+        <button type="submit" class="btn btn-primary btn-large">
+          <span class="material-icons-round">favorite</span>
+          <span id="loginBtnText">Continue safely</span>
+        </button>
+
+        <p class="form-footer">First time? We'll create your account automatically. Your data is secure with localStorage.</p>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - IFA Care</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Icons+Round" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="dashboard-header">
+      <div>
+        <h1>Admin Dashboard</h1>
+        <p class="text-muted">Manage system and assignments</p>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggle" class="icon-btn">
+          <span class="material-icons-round">dark_mode</span>
+        </button>
+        <button id="logoutBtn" class="icon-btn">
+          <span class="material-icons-round">logout</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="overview">
+        <span class="material-icons-round">dashboard</span>
+        <span>Overview</span>
+      </button>
+      <button class="tab-btn" data-tab="assignments">
+        <span class="material-icons-round">assignment</span>
+        <span>Assignments</span>
+      </button>
+      <button class="tab-btn" data-tab="users">
+        <span class="material-icons-round">people</span>
+        <span>All Users</span>
+      </button>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <div class="tab-content" data-content="overview">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">👶</div>
+          <div class="stat-value" id="totalPatients">0</div>
+          <div class="stat-label">Patients</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">👩‍⚕️</div>
+          <div class="stat-value" id="totalWorkers">0</div>
+          <div class="stat-label">Workers</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-value" id="totalLogs">0</div>
+          <div class="stat-label">Total Logs</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">System Adherence Trends</h3>
+        <canvas id="systemChart" height="200"></canvas>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Top Performing Workers</h3>
+        <div id="topWorkersList"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Patients Needing Attention</h3>
+        <div id="criticalPatientsList"></div>
+      </div>
+    </div>
+
+    <!-- ASSIGNMENTS TAB -->
+    <div class="tab-content hidden" data-content="assignments">
+      <div class="card">
+        <h3 class="card-title">Assign Patients to Workers</h3>
+        <p class="card-subtitle">Match patients with health workers by location</p>
+        
+        <div class="form-group">
+          <label>Filter by Area/Location</label>
+          <select id="areaFilter" class="form-control">
+            <option value="all">All Areas</option>
+            <option value="Area A">Area A</option>
+            <option value="Area B">Area B</option>
+            <option value="Area C">Area C</option>
+            <option value="Area D">Area D</option>
+          </select>
+        </div>
+
+        <div class="assignment-container">
+          <div class="assignment-section">
+            <h4>Unassigned Patients</h4>
+            <div id="unassignedList"></div>
+          </div>
+
+          <div class="assignment-section">
+            <h4>Available Workers</h4>
+            <div id="workersList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Current Assignments</h3>
+        <div id="currentAssignmentsList"></div>
+      </div>
+    </div>
+
+    <!-- USERS TAB -->
+    <!-- USERS TAB -->
+<div class="tab-content hidden" data-content="users">
+  <!-- Add User Form -->
+  <div class="card">
+    <h3 class="card-title">Add New User</h3>
+    <form id="addUserForm">
+      <div class="form-group">
+        <label>Role</label>
+        <select id="newUserRole" class="form-control" required>
+          <option value="patient">Patient</option>
+          <option value="worker">Health Worker</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="newUserName" class="form-control" placeholder="e.g. Priya Sharma" required>
+      </div>
+      
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <input type="tel" id="newUserPhone" class="form-control" placeholder="+91 9876543210" required>
+      </div>
+      
+      <div class="form-group" id="newUserAreaGroup">
+        <label>Area / Location</label>
+        <select id="newUserArea" class="form-control">
+          <option value="">Select area</option>
+          <option value="Area A">Area A - North Zone</option>
+          <option value="Area B">Area B - South Zone</option>
+          <option value="Area C">Area C - East Zone</option>
+          <option value="Area D">Area D - West Zone</option>
+          <option value="Area E">Area E - Central Zone</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label>Default Password</label>
+        <input type="password" id="newUserPassword" class="form-control" placeholder="Min 4 characters" minlength="4" required>
+      </div>
+      
+      <button type="submit" class="btn btn-primary">
+        <span class="material-icons-round">person_add</span>
+        <span>Add User</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- Filter Users -->
+  <div class="card">
+    <div class="user-filters">
+      <button class="filter-btn active" data-role="all">All Users</button>
+      <button class="filter-btn" data-role="patient">Patients</button>
+      <button class="filter-btn" data-role="worker">Workers</button>
+      <button class="filter-btn" data-role="admin">Admins</button>
+    </div>
+  </div>
+
+  <!-- User List -->
+  <div class="card">
+    <h3 class="card-title">User List (<span id="userCount">0</span>)</h3>
+    <div id="usersList"></div>
+  </div>
+</div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

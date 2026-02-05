@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Worker Dashboard - IFA Care</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Icons+Round" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="dashboard-header">
+      <div>
+        <h1 id="headerTitle">Health Worker Dashboard</h1>
+        <p class="text-muted">Monitor your assigned patients</p>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggle" class="icon-btn">
+          <span class="material-icons-round">dark_mode</span>
+        </button>
+        <button id="logoutBtn" class="icon-btn">
+          <span class="material-icons-round">logout</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Overview Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">👶</div>
+        <div class="stat-value" id="assignedCount">0</div>
+        <div class="stat-label">Patients</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value" id="avgAdherence">0%</div>
+        <div class="stat-label">Avg Adherence</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-value" id="criticalCount">0</div>
+        <div class="stat-label">Critical</div>
+      </div>
+    </div>
+
+    <!-- Filter Controls -->
+    <div class="card">
+      <div class="filter-controls">
+        <button class="filter-btn active" data-filter="all">All Patients</button>
+        <button class="filter-btn" data-filter="good">Good (&gt;70%)</button>
+        <button class="filter-btn" data-filter="warning">Warning (40-70%)</button>
+        <button class="filter-btn" data-filter="critical">Critical (&lt;40%)</button>
+      </div>
+    </div>
+
+    <!-- Patients List -->
+    <div id="patientsList"></div>
+
+    <!-- Patient Detail Modal (appears when clicking a patient) -->
+    <div id="patientModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="modalPatientName">Patient Details</h2>
+          <button class="icon-btn" onclick="closePatientModal()">
+            <span class="material-icons-round">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon">🔥</div>
+              <div class="stat-value" id="modalStreak">0</div>
+              <div class="stat-label">Day Streak</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">💊</div>
+              <div class="stat-value" id="modalTotal">0</div>
+              <div class="stat-label">Total Logs</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">📊</div>
+              <div class="stat-value" id="modalAdherence">0%</div>
+              <div class="stat-label">Adherence</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">7-Day Adherence</h3>
+            <canvas id="modalWeekChart" height="180"></canvas>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">30-Day Trend</h3>
+            <canvas id="modalMonthChart" height="180"></canvas>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Recent Activity</h3>
+            <div id="modalActivity"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Recent Symptoms</h3>
+            <div id="modalSymptoms"></div>
+          </div>
+
+          <div class="button-group">
+            <a id="modalCallBtn" href="#" class="btn btn-success">
+              <span class="material-icons-round">call</span>
+              <span>Call Patient</span>
+            </a>
+            <a id="modalSmsBtn" href="#" class="btn btn-primary">
+              <span class="material-icons-round">sms</span>
+              <span>Send SMS</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+    

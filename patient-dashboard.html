@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Dashboard - IFA Care</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Icons+Round" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="dashboard-header">
+      <div>
+        <h1 id="headerTitle">Hi Friend 👶</h1>
+        <p class="text-muted">How are you feeling today?</p>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggle" class="icon-btn">
+          <span class="material-icons-round">dark_mode</span>
+        </button>
+        <button id="logoutBtn" class="icon-btn">
+          <span class="material-icons-round">logout</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- HOME SECTION -->
+    <div data-section="home">
+      <div class="card">
+        <h3 class="card-title">Today's IFA Tablet</h3>
+        <p class="text-muted">Have you taken your tablet today?</p>
+        <div class="button-group">
+          <button id="btnTaken" class="btn btn-success">
+            <span class="material-icons-round">check_circle</span>
+            <span>Taken</span>
+          </button>
+          <button id="btnMissed" class="btn btn-danger">
+            <span class="material-icons-round">cancel</span>
+            <span>Missed</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-value" id="streakLabel">0</div>
+          <div class="stat-label">Day Streak</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💊</div>
+          <div class="stat-value" id="totalDoseLabel">0</div>
+          <div class="stat-label">Total Doses</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-value" id="adherenceLabel">0%</div>
+          <div class="stat-label">Adherence</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <p id="lastDoseLabel" class="text-muted">Last taken: –</p>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Recent Activity</h3>
+        <div id="activityList"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY SECTION -->
+    <div data-section="history" class="hidden">
+      <div class="card">
+        <h3 class="card-title">7-Day Adherence</h3>
+        <canvas id="weekChart" height="200"></canvas>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Monthly Overview</h3>
+        <canvas id="monthChart" height="200"></canvas>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">All Logs</h3>
+        <div id="allLogsList"></div>
+      </div>
+    </div>
+
+    <!-- SYMPTOMS SECTION -->
+    <div data-section="symptoms" class="hidden">
+      <div class="card">
+        <h3 class="card-title">Log Symptoms</h3>
+        <form id="symptomForm">
+          <div class="form-group">
+            <label>Symptoms (select all that apply)</label>
+            <div class="checkbox-group">
+              <label><input type="checkbox" value="Nausea"> Nausea</label>
+              <label><input type="checkbox" value="Fatigue"> Fatigue</label>
+              <label><input type="checkbox" value="Headache"> Headache</label>
+              <label><input type="checkbox" value="Dizziness"> Dizziness</label>
+              <label><input type="checkbox" value="Constipation"> Constipation</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Severity</label>
+            <select id="symptomSeverity" class="form-control">
+              <option value="Mild">Mild</option>
+              <option value="Moderate">Moderate</option>
+              <option value="Severe">Severe</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Notes (optional)</label>
+            <textarea id="symptomNotes" rows="3" class="form-control"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <span class="material-icons-round">add_circle</span>
+            <span>Log Symptom</span>
+          </button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Symptom History</h3>
+        <div id="symptomList"></div>
+      </div>
+    </div>
+
+    <!-- PROFILE SECTION -->
+    <div data-section="profile" class="hidden">
+      <div class="card">
+        <h3 class="card-title">Profile Information</h3>
+        <div class="profile-info">
+          <p><strong>Name:</strong> <span id="profileName"></span></p>
+          <p><strong>Phone:</strong> <span id="profilePhone"></span></p>
+          <p><strong>Role:</strong> <span id="profileRole"></span></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Emergency Contacts</h3>
+        <form id="emergencyForm">
+          <div class="form-group">
+            <label>Name</label>
+            <input type="text" id="emergencyName" required class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="tel" id="emergencyPhone" required class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Relation</label>
+            <input type="text" id="emergencyRelation" required class="form-control">
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <span class="material-icons-round">add_circle</span>
+            <span>Add Contact</span>
+          </button>
+        </form>
+        <div id="emergencyList" style="margin-top: 20px;"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-target="home">
+        <span class="material-icons-round">home</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-target="history">
+        <span class="material-icons-round">history</span>
+        <span>History</span>
+      </button>
+      <button class="nav-item" data-target="symptoms">
+        <span class="material-icons-round">healing</span>
+        <span>Symptoms</span>
+      </button>
+      <button class="nav-item" data-target="profile">
+        <span class="material-icons-round">person</span>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
