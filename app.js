@@ -1,42 +1,24 @@
-// app.js - IFA Care Application
+// app.js - IFA Care with Firebase (Simplified Queries)
 
 const STORAGE_KEYS = {
   user: 'ifa_user',
-  users: 'ifa_users',
-  ifaLogs: 'ifa_logs',
-  symptoms: 'ifa_symptoms',
-  emergency: 'ifa_emergency',
-  theme: 'ifa_theme'
+  lang: 'ifa_lang'
 };
 
 let weekChart = null;
 let monthChart = null;
 
-// ===== STORAGE HELPERS =====
-function getFromStorage(key) {
+function getCurrentUser() {
   try {
-    const data = localStorage.getItem(key);
+    const data = localStorage.getItem(STORAGE_KEYS.user);
     return data ? JSON.parse(data) : null;
   } catch {
     return null;
   }
 }
 
-function saveToStorage(key, data) {
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-  } catch (e) {
-    console.error('Storage error:', e);
-  }
-}
-
-// ===== USER MANAGEMENT =====
-function getCurrentUser() {
-  return getFromStorage(STORAGE_KEYS.user);
-}
-
 function saveCurrentUser(user) {
-  saveToStorage(STORAGE_KEYS.user, user);
+  localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
 }
 
 function logout() {
@@ -44,69 +26,20 @@ function logout() {
   window.location.href = 'index.html';
 }
 
-function getAllUsers() {
-  return getFromStorage(STORAGE_KEYS.users) || [];
-}
-
-function saveUser(user) {
-  const users = getAllUsers();
-  const existing = users.findIndex(u => u.phone === user.phone);
-  if (existing >= 0) {
-    users[existing] = user;
-  } else {
-    users.push(user);
-  }
-  saveToStorage(STORAGE_KEYS.users, users);
-}
-
-// ===== SEED DEMO DATA =====
-function seedDemoData() {
-  const users = getAllUsers();
-  if (users.length === 0) {
-    const demoUsers = [
-      { id: 'demo_p1', name: 'Priya Sharma', phone: '9876543210', password: 'demo123', role: 'patient', area: 'Area A', createdAt: new Date().toISOString() },
-      { id: 'demo_p2', name: 'Anita Verma', phone: '9876543211', password: 'demo123', role: 'patient', area: 'Area B', createdAt: new Date().toISOString() },
-      { id: 'demo_w1', name: 'Nurse Reema', phone: '9876543220', password: 'demo123', role: 'worker', area: 'Area A', createdAt: new Date().toISOString() },
-      { id: 'demo_w2', name: 'Health Worker Sunita', phone: '9876543221', password: 'demo123', role: 'worker', area: 'Area B', createdAt: new Date().toISOString() },
-      { id: 'demo_a1', name: 'Admin User', phone: '9876543230', password: 'admin123', role: 'admin', createdAt: new Date().toISOString() }
-    ];
-    saveToStorage(STORAGE_KEYS.users, demoUsers);
-  }
-}
-
-// ===== THEME HANDLING =====
-function initTheme() {
-  const saved = localStorage.getItem(STORAGE_KEYS.theme);
-  const html = document.documentElement;
-  if (saved === 'light' || saved === 'dark') {
-    html.setAttribute('data-theme', saved);
-    updateThemeIcon(saved);
-  } else {
-    html.setAttribute('data-theme', 'light');
-  }
+function formatDate(dateString) {
+  const date = new Date(dateString);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
   
-  const toggle = document.getElementById('themeToggle');
-  if (toggle) {
-    toggle.addEventListener('click', () => {
-      const current = html.getAttribute('data-theme') || 'light';
-      const next = current === 'light' ? 'dark' : 'light';
-      html.setAttribute('data-theme', next);
-      localStorage.setItem(STORAGE_KEYS.theme, next);
-      updateThemeIcon(next);
-    });
-  }
-}
-
-function updateThemeIcon(theme) {
-  const icon = document.querySelector('#themeToggle .material-icons-round');
-  if (icon) {
-    icon.textContent = theme === 'light' ? 'dark_mode' : 'light_mode';
-  }
+  if (date.toDateString() === today.toDateString()) return 'Today';
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
 // ===== LOGIN PAGE =====
 function initLoginPage() {
-  seedDemoData();
+  console.log('🔧 Initializing login page...');
   
   let currentRole = 'patient';
   const patientBtn = document.getElementById('rolePatientBtn');
@@ -118,126 +51,114 @@ function initLoginPage() {
 
   function setRole(role, activeBtn) {
     currentRole = role;
-    all.forEach(b => b && b.classList.remove('active'));
-    activeBtn?.classList.add('active');
+    all.forEach(b => {
+      if (b) {
+        b.classList.remove('active', 'bg-primary-500', 'text-white', 'shadow-lg');
+        b.classList.add('bg-white/50');
+      }
+    });
+    if (activeBtn) {
+      activeBtn.classList.add('active', 'bg-primary-500', 'text-white', 'shadow-lg');
+      activeBtn.classList.remove('bg-white/50');
+    }
     
-    // Show area field for patients and workers
     if (role === 'patient' || role === 'worker') {
-      if (areaGroup) areaGroup.style.display = 'block';
+      if (areaGroup) areaGroup.classList.remove('hidden');
       if (loginArea) loginArea.required = true;
     } else {
-      if (areaGroup) areaGroup.style.display = 'none';
+      if (areaGroup) areaGroup.classList.add('hidden');
       if (loginArea) loginArea.required = false;
     }
   }
-
-  // Initialize - show area field by default since Patient is default
-  if (areaGroup) areaGroup.style.display = 'block';
-  if (loginArea) loginArea.required = true;
 
   patientBtn?.addEventListener('click', () => setRole('patient', patientBtn));
   workerBtn?.addEventListener('click', () => setRole('worker', workerBtn));
   adminBtn?.addEventListener('click', () => setRole('admin', adminBtn));
 
-  // Check if user exists when phone changes
-  const phoneInput = document.getElementById('loginPhone');
-  phoneInput?.addEventListener('blur', () => {
-    const phone = phoneInput.value.trim();
-    if (phone.length >= 10) {
-      checkExistingUser(phone);
-    }
-  });
-
   const form = document.getElementById('loginForm');
   if (!form) return;
   
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     
     const name = document.getElementById('loginName').value.trim();
     const phone = document.getElementById('loginPhone').value.trim();
     const password = document.getElementById('loginPassword').value.trim();
-    const area = document.getElementById('loginArea').value;
+    const area = document.getElementById('loginArea')?.value;
     
     if (!name || !phone || password.length < 4) {
-      showLoginMessage('Please fill all fields and use a 4+ character password.', 'error');
+      showLoginMessage('Please fill all fields correctly', 'error');
       return;
     }
 
     if ((currentRole === 'patient' || currentRole === 'worker') && !area) {
-      showLoginMessage('Please select your area/location.', 'error');
+      showLoginMessage('Please select your area', 'error');
       return;
     }
 
-    // Check if user exists
-    const users = getAllUsers();
-    let user = users.find(u => u.phone === phone);
+    await handleLogin(name, phone, password, currentRole, area);
+  });
+  
+  console.log('✅ Login page initialized');
+}
+
+async function handleLogin(name, phone, password, role, area) {
+  try {
+    showLoginMessage('Checking...', 'info');
     
-    if (user) {
-      // Existing user - verify password
-      if (user.password !== password) {
-        showLoginMessage('❌ Incorrect password. Please try again.', 'error');
+    const usersRef = db.collection('users');
+    const snapshot = await usersRef.where('phone', '==', phone).limit(1).get();
+    
+    if (!snapshot.empty) {
+      const doc = snapshot.docs[0];
+      const existingUser = { id: doc.id, ...doc.data() };
+      
+      if (existingUser.password !== password) {
+        showLoginMessage('❌ Incorrect password', 'error');
         return;
       }
       
-      // Update current role if user is trying to login with different role
-      if (user.role !== currentRole) {
-        showLoginMessage(`❌ This account is registered as ${user.role}. Please select the correct role.`, 'error');
+      if (existingUser.role !== role) {
+        showLoginMessage(`❌ This account is registered as ${existingUser.role}`, 'error');
         return;
       }
       
+      saveCurrentUser(existingUser);
       showLoginMessage('✅ Welcome back!', 'success');
+      redirectToDashboard(role);
+      
     } else {
-      // New user - create account
-      user = {
-        id: 'user_' + Date.now(),
-        name,
-        phone,
-        password,
-        role: currentRole,
+      const newUserRef = await usersRef.add({
+        name: name,
+        phone: phone,
+        password: password,
+        role: role,
         area: area || null,
-        createdAt: new Date().toISOString()
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      
+      const newUser = {
+        id: newUserRef.id,
+        name, phone, password, role, area: area || null
       };
-      saveUser(user);
-      showLoginMessage('✅ Account created successfully!', 'success');
+      
+      saveCurrentUser(newUser);
+      showLoginMessage('✅ Account created!', 'success');
+      redirectToDashboard(role);
     }
     
-    saveCurrentUser(user);
-    
-    // Small delay to show success message
-    setTimeout(() => {
-      // Redirect based on role
-      if (user.role === 'patient') window.location.href = 'patient-dashboard.html';
-      else if (user.role === 'worker') window.location.href = 'worker-dashboard.html';
-      else if (user.role === 'admin') window.location.href = 'admin-dashboard.html';
-    }, 500);
-  });
+  } catch (error) {
+    console.error('Login error:', error);
+    showLoginMessage('❌ Login failed. Please try again.', 'error');
+  }
 }
 
-function checkExistingUser(phone) {
-  const users = getAllUsers();
-  const user = users.find(u => u.phone === phone);
-  const btnText = document.getElementById('loginBtnText');
-  
-  if (user) {
-    showLoginMessage(`👋 Welcome back, ${user.name}! Please enter your password.`, 'info');
-    if (btnText) btnText.textContent = 'Login';
-    
-    // Pre-fill name if found
-    const nameInput = document.getElementById('loginName');
-    if (nameInput) nameInput.value = user.name;
-    
-    // Set correct role
-    const roleBtn = document.getElementById(`role${user.role.charAt(0).toUpperCase() + user.role.slice(1)}Btn`);
-    if (roleBtn) roleBtn.click();
-    
-    // Pre-fill area if exists
-    const areaInput = document.getElementById('loginArea');
-    if (areaInput && user.area) areaInput.value = user.area;
-  } else {
-    showLoginMessage('🎉 New user! Fill in the details to create your account.', 'info');
-    if (btnText) btnText.textContent = 'Create Account';
-  }
+function redirectToDashboard(role) {
+  setTimeout(() => {
+    if (role === 'patient') window.location.href = 'patient-dashboard.html';
+    else if (role === 'worker') window.location.href = 'worker-dashboard.html';
+    else if (role === 'admin') window.location.href = 'admin-dashboard.html';
+  }, 800);
 }
 
 function showLoginMessage(message, type) {
@@ -245,54 +166,17 @@ function showLoginMessage(message, type) {
   if (!messageEl) return;
   
   messageEl.textContent = message;
-  messageEl.className = `login-message ${type}-message`;
-  messageEl.style.display = 'block';
+  messageEl.className = `p-4 rounded-xl text-sm font-medium ${
+    type === 'success' ? 'bg-green-100 text-green-700' :
+    type === 'error' ? 'bg-red-100 text-red-700' :
+    'bg-blue-100 text-blue-700'
+  }`;
+  messageEl.classList.remove('hidden');
   
   if (type === 'success') {
-    setTimeout(() => {
-      messageEl.style.display = 'none';
-    }, 2000);
+    setTimeout(() => messageEl.classList.add('hidden'), 2000);
   }
 }
-
-
-function checkExistingUser(phone) {
-  const users = getAllUsers();
-  const user = users.find(u => u.phone === phone);
-  const messageEl = document.getElementById('loginMessage');
-  const btnText = document.getElementById('loginBtnText');
-  
-  if (user) {
-    showLoginMessage(`👋 Welcome back, ${user.name}! Please enter your password.`, 'info');
-    btnText.textContent = 'Login';
-    
-    // Pre-fill name if found
-    document.getElementById('loginName').value = user.name;
-    
-    // Set correct role
-    const roleBtn = document.getElementById(`role${user.role.charAt(0).toUpperCase() + user.role.slice(1)}Btn`);
-    if (roleBtn) roleBtn.click();
-  } else {
-    showLoginMessage('🎉 New user! Fill in the details to create your account.', 'info');
-    btnText.textContent = 'Create Account';
-  }
-}
-
-function showLoginMessage(message, type) {
-  const messageEl = document.getElementById('loginMessage');
-  if (!messageEl) return;
-  
-  messageEl.textContent = message;
-  messageEl.className = `login-message ${type}-message`;
-  messageEl.style.display = 'block';
-  
-  if (type === 'success') {
-    setTimeout(() => {
-      messageEl.style.display = 'none';
-    }, 2000);
-  }
-}
-
 
 // ===== PATIENT DASHBOARD =====
 function initPatientDashboard() {
@@ -302,419 +186,446 @@ function initPatientDashboard() {
     return;
   }
 
-  // Update header
   const firstName = user.name.split(' ')[0] || 'Friend';
-  const headerTitle = document.getElementById('headerTitle');
-  if (headerTitle) {
-    headerTitle.textContent = `Hi ${firstName} 👶`;
-  }
+  const userNameEl = document.getElementById('userName');
+  if (userNameEl) userNameEl.textContent = firstName;
 
-  // Init bottom nav
-  initBottomNav();
-
-  // Load dashboard data
-  renderPatientDashboard();
-  loadSymptomHistory();
-  loadProfile();
-  loadEmergencyContacts();
-
-  // Medicine buttons
-  document.getElementById('btnTaken')?.addEventListener('click', () => markMedicine('taken'));
-  document.getElementById('btnMissed')?.addEventListener('click', () => markMedicine('missed'));
-
-  // Symptom form
-  const symptomForm = document.getElementById('symptomForm');
-  if (symptomForm) {
-    symptomForm.addEventListener('submit', handleSymptomSubmit);
-  }
-
-  // Emergency form
-  const emergencyForm = document.getElementById('emergencyForm');
-  if (emergencyForm) {
-    emergencyForm.addEventListener('submit', handleEmergencySubmit);
-  }
-
-  // Logout
   document.getElementById('logoutBtn')?.addEventListener('click', logout);
-}
 
-function initBottomNav() {
-  const navItems = document.querySelectorAll('.nav-item[data-target]');
-  const sections = document.querySelectorAll('[data-section]');
+  const navBtns = document.querySelectorAll('.nav-btn');
+  const tabs = {
+    dashboard: document.getElementById('dashboardTab'),
+    history: document.getElementById('historyTab'),
+    symptoms: document.getElementById('symptomsTab'),
+    emergency: document.getElementById('emergencyTab')
+  };
 
-  navItems.forEach(item => {
-    item.addEventListener('click', () => {
-      const target = item.getAttribute('data-target');
+  navBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-tab');
       
-      // Hide all sections
-      sections.forEach(sec => {
-        const secName = sec.getAttribute('data-section');
-        sec.classList.toggle('hidden', secName !== target);
+      navBtns.forEach(b => {
+        b.classList.remove('active', 'text-primary-600', 'bg-primary-50');
+        b.classList.add('text-gray-600');
+      });
+      btn.classList.add('active', 'text-primary-600', 'bg-primary-50');
+      btn.classList.remove('text-gray-600');
+      
+      const indicator = document.getElementById('tabIndicator');
+      if (indicator) {
+        indicator.style.width = btn.offsetWidth + 'px';
+        indicator.style.left = btn.offsetLeft + 'px';
+      }
+      
+      Object.keys(tabs).forEach(key => {
+        if (tabs[key]) tabs[key].classList.toggle('hidden', key !== tab);
       });
       
-      // Update active nav
-      navItems.forEach(nav => nav.classList.remove('active'));
-      item.classList.add('active');
-
-      // Load charts when history section is shown
-      if (target === 'history') {
-        initCharts();
-      }
+      if (tab === 'dashboard') renderPatientDashboard();
+      else if (tab === 'history') loadHistory();
+      else if (tab === 'symptoms') loadSymptoms();
+      else if (tab === 'emergency') loadEmergencyContacts();
     });
   });
 
-  // Show home by default
-  document.querySelector('[data-section="home"]')?.classList.remove('hidden');
-}
-
-function renderPatientDashboard() {
-  const user = getCurrentUser();
-  const logs = getFromStorage(STORAGE_KEYS.ifaLogs) || [];
-  const userLogs = logs.filter(l => l.userId === user.id);
-
-  // Calculate streak
-  let streak = 0;
-  const sortedLogs = [...userLogs].sort((a, b) => b.date.localeCompare(a.date));
-  for (const log of sortedLogs) {
-    if (log.status === 'taken') streak++;
-    else break;
+  const firstBtn = navBtns[0];
+  const indicator = document.getElementById('tabIndicator');
+  if (indicator && firstBtn) {
+    indicator.style.width = firstBtn.offsetWidth + 'px';
+    indicator.style.left = firstBtn.offsetLeft + 'px';
   }
 
-  document.getElementById('streakLabel').textContent = streak;
-  document.getElementById('totalDoseLabel').textContent = userLogs.length;
+  document.getElementById('markTakenBtn')?.addEventListener('click', () => markMedicine('taken'));
+  document.getElementById('markMissedBtn')?.addEventListener('click', () => markMedicine('missed'));
 
-  // Last taken
-  const lastTaken = sortedLogs.find(l => l.status === 'taken');
-  const lastDoseLabel = document.getElementById('lastDoseLabel');
-  if (lastTaken && lastDoseLabel) {
-    lastDoseLabel.textContent = 'Last taken: ' + formatDate(lastTaken.date);
-  } else if (lastDoseLabel) {
-    lastDoseLabel.textContent = 'Last taken: –';
-  }
+  const symptomForm = document.getElementById('symptomForm');
+  symptomForm?.addEventListener('submit', handleSymptomSubmit);
 
-  // 7-day adherence
-  const today = new Date();
-  let total = 0;
-  let taken = 0;
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const iso = d.toISOString().slice(0, 10);
-    const entry = userLogs.find(l => l.date === iso);
-    if (entry) {
-      total++;
-      if (entry.status === 'taken') taken++;
-    }
-  }
-  const adherence = total ? Math.round((taken / total) * 100) : 0;
-  document.getElementById('adherenceLabel').textContent = adherence + '%';
+  const emergencyForm = document.getElementById('emergencyForm');
+  emergencyForm?.addEventListener('submit', handleEmergencySubmit);
 
-  // Recent activity
-  renderRecentActivity(userLogs.slice(-5).reverse());
-  
-  // All logs
-  renderAllLogs(userLogs);
-}
-
-function renderRecentActivity(logs) {
-  const container = document.getElementById('activityList');
-  if (!container) return;
-
-  if (!logs || logs.length === 0) {
-    container.innerHTML = '<p class="text-muted">Your recent actions will appear here.</p>';
-    return;
-  }
-
-  container.innerHTML = logs.map(log => `
-    <div class="activity-item">
-      <div class="activity-icon ${log.status === 'taken' ? 'success' : 'danger'}">
-        <span class="material-icons-round">${log.status === 'taken' ? 'check_circle' : 'cancel'}</span>
-      </div>
-      <div class="activity-details">
-        <div>${log.status === 'taken' ? 'Tablet taken' : 'Tablet missed'}</div>
-        <div class="text-muted">${formatDate(log.date)}</div>
-      </div>
-    </div>
-  `).join('');
-}
-
-function renderAllLogs(logs) {
-  const container = document.getElementById('allLogsList');
-  if (!container) return;
-
-  if (!logs || logs.length === 0) {
-    container.innerHTML = '<p class="text-muted">No logs yet.</p>';
-    return;
-  }
-
-  const sortedLogs = [...logs].sort((a, b) => b.date.localeCompare(a.date));
-  
-  container.innerHTML = sortedLogs.map(log => `
-    <div class="log-item">
-      <span class="${log.status === 'taken' ? 'badge-success' : 'badge-danger'}">
-        ${log.status === 'taken' ? '✅ Taken' : '❌ Missed'}
-      </span>
-      <span>${formatDate(log.date)}</span>
-    </div>
-  `).join('');
-}
-
-function markMedicine(status) {
-  const user = getCurrentUser();
-  const today = new Date().toISOString().slice(0, 10);
-  
-  const logs = getFromStorage(STORAGE_KEYS.ifaLogs) || [];
-  
-  // Check if already logged today
-  const existing = logs.find(l => l.userId === user.id && l.date === today);
-  if (existing) {
-    alert('You already logged your tablet for today!');
-    return;
-  }
-
-  // Add new log
-  logs.push({
-    id: 'log_' + Date.now(),
-    userId: user.id,
-    date: today,
-    time: new Date().toISOString(),
-    status: status
-  });
-
-  saveToStorage(STORAGE_KEYS.ifaLogs, logs);
-  
-  alert(status === 'taken' ? '✅ Great! Tablet logged as taken.' : '⚠️ Tablet marked as missed.');
-  
   renderPatientDashboard();
 }
 
-// ===== CHARTS =====
-function initCharts() {
+async function markMedicine(status) {
   const user = getCurrentUser();
-  const logs = getFromStorage(STORAGE_KEYS.ifaLogs) || [];
-  const userLogs = logs.filter(l => l.userId === user.id);
+  const today = new Date().toISOString().slice(0, 10);
+  
+  try {
+    const logsRef = db.collection('ifa_logs');
+    const snapshot = await logsRef
+      .where('userId', '==', user.id)
+      .where('date', '==', today)
+      .limit(1)
+      .get();
+    
+    if (!snapshot.empty) {
+      const doc = snapshot.docs[0];
+      await doc.ref.update({ 
+        status: status, 
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp() 
+      });
+    } else {
+      await logsRef.add({
+        userId: user.id,
+        date: today,
+        status: status,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    
+    const btn = status === 'taken' ? document.getElementById('markTakenBtn') : document.getElementById('markMissedBtn');
+    if (btn) {
+      const originalHTML = btn.innerHTML;
+      btn.innerHTML = `<span class="material-icons-round text-3xl">check</span><div class="text-sm">Saved!</div>`;
+      setTimeout(() => btn.innerHTML = originalHTML, 1000);
+    }
+    
+    renderPatientDashboard();
+    
+  } catch (error) {
+    console.error('Error saving medicine log:', error);
+    alert('Error saving. Please try again.');
+  }
+}
 
-  // 7-Day Chart
-  const weekLabels = [];
-  const weekData = [];
+async function renderPatientDashboard() {
+  const user = getCurrentUser();
+  
+  try {
+    // Simplified query - just filter by userId
+    const snapshot = await db.collection('ifa_logs')
+      .where('userId', '==', user.id)
+      .get();
+    
+    // Sort in JavaScript instead
+    const logs = snapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() }))
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+    
+    // Calculate streak
+    let streak = 0;
+    for (const log of logs) {
+      if (log.status === 'taken') streak++;
+      else break;
+    }
+    
+    // Calculate adherence
+    const recentLogs = logs.slice(0, 30);
+    const taken = recentLogs.filter(l => l.status === 'taken').length;
+    const adherence = recentLogs.length ? Math.round((taken / recentLogs.length) * 100) : 0;
+    
+    document.getElementById('streakCount').textContent = streak;
+    document.getElementById('totalCount').textContent = logs.length;
+    document.getElementById('adherencePercent').textContent = adherence + '%';
+    
+    renderWeekChart(logs);
+    renderMonthChart(logs);
+    
+    const activityHtml = logs.slice(0, 5).map(log => `
+      <div class="flex items-center gap-3 p-3 bg-white/50 rounded-xl">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center ${log.status === 'taken' ? 'bg-green-100' : 'bg-red-100'}">
+          <span class="material-icons-round text-xl ${log.status === 'taken' ? 'text-green-600' : 'text-red-600'}">
+            ${log.status === 'taken' ? 'check_circle' : 'cancel'}
+          </span>
+        </div>
+        <div class="flex-1">
+          <div class="font-semibold text-gray-800">${log.status === 'taken' ? 'Taken' : 'Missed'}</div>
+          <div class="text-sm text-gray-600">${formatDate(log.date)}</div>
+        </div>
+      </div>
+    `).join('');
+    
+    const activityList = document.getElementById('activityList');
+    if (activityList) {
+      activityList.innerHTML = activityHtml || `<p class="text-gray-500 text-sm text-center py-4">No activity yet</p>`;
+    }
+    
+  } catch (error) {
+    console.error('Error loading dashboard:', error);
+  }
+}
+
+function renderWeekChart(logs) {
+  const labels = [];
+  const data = [];
+  
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
     const iso = d.toISOString().slice(0, 10);
-    weekLabels.push(d.toLocaleDateString('en-IN', { weekday: 'short' }));
-    const log = userLogs.find(l => l.date === iso);
-    weekData.push(log && log.status === 'taken' ? 1 : 0);
+    labels.push(d.toLocaleDateString('en-IN', { weekday: 'short' }));
+    const log = logs.find(l => l.date === iso);
+    data.push(log && log.status === 'taken' ? 1 : 0);
   }
 
-  const weekCtx = document.getElementById('weekChart');
-  if (weekCtx && !weekChart) {
-    weekChart = new Chart(weekCtx, {
+  const ctx = document.getElementById('weekChart');
+  if (ctx) {
+    if (weekChart) weekChart.destroy();
+    weekChart = new Chart(ctx, {
       type: 'bar',
       data: {
-        labels: weekLabels,
+        labels: labels,
         datasets: [{
           label: 'Taken',
-          data: weekData,
-          backgroundColor: '#4caf50',
-          borderRadius: 8
+          data: data,
+          backgroundColor: '#4ade80',
+          borderRadius: 8,
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
         scales: {
-          y: {
-            beginAtZero: true,
-            max: 1,
-            ticks: { stepSize: 1 }
-          }
-        },
-        plugins: {
-          legend: { display: false }
+          y: { beginAtZero: true, max: 1, ticks: { stepSize: 1 }, grid: { color: 'rgba(0,0,0,0.05)' } },
+          x: { grid: { display: false } }
         }
       }
     });
   }
+}
 
-  // 30-Day Chart
-  const monthLabels = [];
-  const monthTaken = [];
-  const monthMissed = [];
+function renderMonthChart(logs) {
+  const labels = [];
+  const takenData = [];
+  const missedData = [];
   
   for (let i = 29; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
     const iso = d.toISOString().slice(0, 10);
-    monthLabels.push(d.getDate());
-    const log = userLogs.find(l => l.date === iso);
-    monthTaken.push(log && log.status === 'taken' ? 1 : 0);
-    monthMissed.push(log && log.status === 'missed' ? 1 : 0);
+    labels.push(d.getDate());
+    const log = logs.find(l => l.date === iso);
+    takenData.push(log && log.status === 'taken' ? 1 : 0);
+    missedData.push(log && log.status === 'missed' ? 1 : 0);
   }
 
-  const monthCtx = document.getElementById('monthChart');
-  if (monthCtx && !monthChart) {
-    monthChart = new Chart(monthCtx, {
+  const ctx = document.getElementById('monthChart');
+  if (ctx) {
+    if (monthChart) monthChart.destroy();
+    monthChart = new Chart(ctx, {
       type: 'line',
       data: {
-        labels: monthLabels,
+        labels: labels,
         datasets: [
-          {
-            label: 'Taken',
-            data: monthTaken,
-            borderColor: '#4caf50',
-            backgroundColor: 'rgba(76, 175, 80, 0.1)',
-            tension: 0.4
-          },
-          {
-            label: 'Missed',
-            data: monthMissed,
-            borderColor: '#f44336',
-            backgroundColor: 'rgba(244, 67, 54, 0.1)',
-            tension: 0.4
-          }
+          { label: 'Taken', data: takenData, borderColor: '#4ade80', backgroundColor: 'rgba(74, 222, 128, 0.1)', tension: 0.4, fill: true },
+          { label: 'Missed', data: missedData, borderColor: '#f87171', backgroundColor: 'rgba(248, 113, 113, 0.1)', tension: 0.4, fill: true }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        plugins: { legend: { display: true, position: 'top', labels: { boxWidth: 12, padding: 10, font: { size: 11 } } } },
         scales: {
-          y: {
-            beginAtZero: true,
-            max: 1,
-            ticks: { stepSize: 1 }
-          }
+          y: { beginAtZero: true, max: 1, ticks: { stepSize: 1 }, grid: { color: 'rgba(0,0,0,0.05)' } },
+          x: { grid: { display: false } }
         }
       }
     });
   }
 }
 
-// ===== SYMPTOMS =====
-function handleSymptomSubmit(e) {
+async function loadHistory() {
+  const user = getCurrentUser();
+  
+  try {
+    const snapshot = await db.collection('ifa_logs')
+      .where('userId', '==', user.id)
+      .get();
+    
+    const logs = snapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() }))
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+    
+    const historyHtml = logs.map(log => `
+      <div class="flex items-center justify-between p-3 bg-white/50 rounded-xl">
+        <div class="flex items-center gap-3">
+          <span class="material-icons-round ${log.status === 'taken' ? 'text-green-600' : 'text-red-600'}">
+            ${log.status === 'taken' ? 'check_circle' : 'cancel'}
+          </span>
+          <div>
+            <div class="font-semibold text-gray-800">${formatDate(log.date)}</div>
+            <div class="text-sm text-gray-600">${log.status === 'taken' ? 'Taken' : 'Missed'}</div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+    
+    const historyList = document.getElementById('historyList');
+    if (historyList) {
+      historyList.innerHTML = historyHtml || `<p class="text-gray-500 text-sm text-center py-4">No history yet</p>`;
+    }
+  } catch (error) {
+    console.error('Error loading history:', error);
+  }
+}
+
+async function handleSymptomSubmit(e) {
   e.preventDefault();
   
   const user = getCurrentUser();
-  const checkboxes = document.querySelectorAll('#symptomForm input[type="checkbox"]:checked');
-  const symptoms = Array.from(checkboxes).map(cb => cb.value);
-  
-  if (symptoms.length === 0) {
-    alert('Please select at least one symptom.');
-    return;
-  }
-  
+  const checkboxes = document.querySelectorAll('input[name="symptoms"]:checked');
+  const selectedSymptoms = Array.from(checkboxes).map(cb => cb.value);
   const severity = document.getElementById('symptomSeverity').value;
-  const notes = document.getElementById('symptomNotes').value;
+  const notes = document.getElementById('symptomNotes').value.trim();
   
-  const allSymptoms = getFromStorage(STORAGE_KEYS.symptoms) || [];
-  allSymptoms.push({
-    id: 'symptom_' + Date.now(),
-    userId: user.id,
-    symptoms,
-    severity,
-    notes,
-    createdAt: new Date().toISOString()
-  });
-  
-  saveToStorage(STORAGE_KEYS.symptoms, allSymptoms);
-  
-  alert('✅ Symptom logged successfully!');
-  e.target.reset();
-  loadSymptomHistory();
-}
-
-function loadSymptomHistory() {
-  const user = getCurrentUser();
-  const allSymptoms = getFromStorage(STORAGE_KEYS.symptoms) || [];
-  const userSymptoms = allSymptoms.filter(s => s.userId === user.id);
-  
-  const container = document.getElementById('symptomList');
-  if (!container) return;
-  
-  if (userSymptoms.length === 0) {
-    container.innerHTML = '<p class="text-muted">No symptoms logged yet.</p>';
+  if (selectedSymptoms.length === 0) {
+    alert('Please select at least one symptom');
     return;
   }
   
-  const sorted = [...userSymptoms].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  
-  container.innerHTML = sorted.map(symptom => `
-    <div class="symptom-card">
-      <div class="symptom-header">
-        <span class="badge-${symptom.severity.toLowerCase()}">${symptom.severity}</span>
-        <span class="text-muted">${formatDate(symptom.createdAt)}</span>
-      </div>
-      <div class="symptom-body">
-        <strong>Symptoms:</strong> ${symptom.symptoms.join(', ')}
-        ${symptom.notes ? `<br><strong>Notes:</strong> ${symptom.notes}` : ''}
-      </div>
-    </div>
-  `).join('');
+  try {
+    await db.collection('symptoms').add({
+      userId: user.id,
+      symptoms: selectedSymptoms,
+      severity: severity,
+      notes: notes,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    
+    e.target.reset();
+    alert('✅ Symptoms logged successfully!');
+    loadSymptoms();
+    
+  } catch (error) {
+    console.error('Error logging symptoms:', error);
+    alert('Error saving symptoms');
+  }
 }
 
-// ===== PROFILE & EMERGENCY =====
-function loadProfile() {
+async function loadSymptoms() {
   const user = getCurrentUser();
-  if (!user) return;
   
-  const nameEl = document.getElementById('profileName');
-  const phoneEl = document.getElementById('profilePhone');
-  const roleEl = document.getElementById('profileRole');
-  
-  if (nameEl) nameEl.textContent = user.name;
-  if (phoneEl) phoneEl.textContent = user.phone;
-  if (roleEl) roleEl.textContent = user.role.charAt(0).toUpperCase() + user.role.slice(1);
+  try {
+    const snapshot = await db.collection('symptoms')
+      .where('userId', '==', user.id)
+      .get();
+    
+    const symptoms = snapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() }))
+      .sort((a, b) => {
+        const timeA = a.createdAt ? a.createdAt.toMillis() : 0;
+        const timeB = b.createdAt ? b.createdAt.toMillis() : 0;
+        return timeB - timeA;
+      });
+    
+    const symptomsHtml = symptoms.map(symptom => {
+      const severityColors = {
+        Mild: 'bg-green-100 text-green-700',
+        Moderate: 'bg-yellow-100 text-yellow-700',
+        Severe: 'bg-red-100 text-red-700'
+      };
+      
+      const createdAt = symptom.createdAt ? symptom.createdAt.toDate().toISOString() : new Date().toISOString();
+      
+      return `
+        <div class="bg-white/50 rounded-xl p-4 border-l-4 ${symptom.severity === 'Severe' ? 'border-red-500' : symptom.severity === 'Moderate' ? 'border-yellow-500' : 'border-green-500'}">
+          <div class="flex justify-between items-start mb-2">
+            <span class="px-3 py-1 rounded-full text-xs font-semibold ${severityColors[symptom.severity]}">${symptom.severity}</span>
+            <span class="text-sm text-gray-600">${formatDate(createdAt)}</span>
+          </div>
+          <div class="text-gray-800 font-semibold mb-1">${symptom.symptoms.join(', ')}</div>
+          ${symptom.notes ? `<div class="text-sm text-gray-600">${symptom.notes}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+    
+    const symptomsList = document.getElementById('symptomsList');
+    if (symptomsList) {
+      symptomsList.innerHTML = symptomsHtml || `<p class="text-gray-500 text-sm text-center py-4">No symptoms logged yet</p>`;
+    }
+  } catch (error) {
+    console.error('Error loading symptoms:', error);
+  }
 }
 
-function handleEmergencySubmit(e) {
+async function handleEmergencySubmit(e) {
   e.preventDefault();
   
   const user = getCurrentUser();
-  const name = document.getElementById('emergencyName').value;
-  const phone = document.getElementById('emergencyPhone').value;
-  const relation = document.getElementById('emergencyRelation').value;
+  const name = document.getElementById('emergencyName').value.trim();
+  const phone = document.getElementById('emergencyPhone').value.trim();
+  const relation = document.getElementById('emergencyRelation')?.value || 'Other';
   
-  const contacts = getFromStorage(STORAGE_KEYS.emergency) || [];
-  contacts.push({
-    id: 'emergency_' + Date.now(),
-    userId: user.id,
-    name,
-    phone,
-    relation
-  });
-  
-  saveToStorage(STORAGE_KEYS.emergency, contacts);
-  
-  alert('✅ Emergency contact added!');
-  e.target.reset();
-  loadEmergencyContacts();
-}
-
-function loadEmergencyContacts() {
-  const user = getCurrentUser();
-  const allContacts = getFromStorage(STORAGE_KEYS.emergency) || [];
-  const userContacts = allContacts.filter(c => c.userId === user.id);
-  
-  const container = document.getElementById('emergencyList');
-  if (!container) return;
-  
-  if (userContacts.length === 0) {
-    container.innerHTML = '<p class="text-muted">No emergency contacts added yet.</p>';
-    return;
+  try {
+    await db.collection('emergency_contacts').add({
+      userId: user.id,
+      name: name,
+      phone: phone,
+      relation: relation,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    
+    e.target.reset();
+    alert('✅ Emergency contact added!');
+    loadEmergencyContacts();
+    
+  } catch (error) {
+    console.error('Error adding emergency contact:', error);
+    alert('Error adding contact');
   }
-  
-  container.innerHTML = userContacts.map(contact => `
-    <div class="contact-card">
-      <div class="contact-info">
-        <strong>${contact.name}</strong> (${contact.relation})
-        <div class="text-muted">${contact.phone}</div>
-      </div>
-      <a href="tel:${contact.phone}" class="btn btn-sm btn-success">
-        <span class="material-icons-round">call</span>
-      </a>
-    </div>
-  `).join('');
 }
 
+async function loadEmergencyContacts() {
+  const user = getCurrentUser();
+  
+  try {
+    const snapshot = await db.collection('emergency_contacts')
+      .where('userId', '==', user.id)
+      .get();
+    
+    const contacts = snapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() }))
+      .sort((a, b) => {
+        const timeA = a.createdAt ? a.createdAt.toMillis() : 0;
+        const timeB = b.createdAt ? b.createdAt.toMillis() : 0;
+        return timeB - timeA;
+      });
+    
+    const contactsHtml = contacts.map(contact => `
+      <div class="flex items-center justify-between p-4 bg-white/50 rounded-xl">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center">
+            <span class="material-icons-round text-primary-600">person</span>
+          </div>
+          <div>
+            <div class="font-semibold text-gray-800">${contact.name}</div>
+            <div class="text-sm text-gray-600">${contact.phone}</div>
+            <div class="text-xs text-gray-500">${contact.relation || 'Contact'}</div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <a href="tel:${contact.phone}" class="p-3 bg-green-500 rounded-full hover:bg-green-600 transition">
+            <span class="material-icons-round text-white">call</span>
+          </a>
+          <button onclick="deleteEmergencyContact('${contact.id}')" class="p-3 bg-red-500 rounded-full hover:bg-red-600 transition">
+            <span class="material-icons-round text-white text-sm">delete</span>
+          </button>
+        </div>
+      </div>
+    `).join('');
+    
+    const emergencyList = document.getElementById('emergencyList');
+    if (emergencyList) {
+      emergencyList.innerHTML = contactsHtml || `<p class="text-gray-500 text-sm text-center py-4">No emergency contacts yet</p>`;
+    }
+  } catch (error) {
+    console.error('Error loading emergency contacts:', error);
+  }
+}
+
+async function deleteEmergencyContact(contactId) {
+  if (!confirm('Delete this contact?')) return;
+  
+  try {
+    await db.collection('emergency_contacts').doc(contactId).delete();
+    loadEmergencyContacts();
+  } catch (error) {
+    console.error('Error deleting contact:', error);
+    alert('Error deleting contact');
+  }
+}
 // ===== WORKER DASHBOARD =====
 function initWorkerDashboard() {
   const user = getCurrentUser();
@@ -723,494 +634,176 @@ function initWorkerDashboard() {
     return;
   }
 
-  document.getElementById('logoutBtn')?.addEventListener('click', logout);
-  loadAssignedPatients();
-}
-
-function loadAssignedPatients() {
-  const users = getAllUsers();
-  const patients = users.filter(u => u.role === 'patient');
-  const logs = getFromStorage(STORAGE_KEYS.ifaLogs) || [];
-  
-  const container = document.getElementById('patientsList');
-  if (!container) return;
-  
-  if (patients.length === 0) {
-    container.innerHTML = '<p class="text-muted">No patients found.</p>';
-    return;
-  }
-  
-  container.innerHTML = patients.map(patient => {
-    const patientLogs = logs.filter(l => l.userId === patient.id);
-    const recentLogs = patientLogs.slice(-7);
-    const taken = recentLogs.filter(l => l.status === 'taken').length;
-    const adherence = recentLogs.length ? Math.round((taken / recentLogs.length) * 100) : 0;
-    
-    return `
-      <div class="patient-card">
-        <div class="patient-info">
-          <strong>${patient.name}</strong>
-          <div class="text-muted">${patient.phone}</div>
-        </div>
-        <div class="patient-stats">
-          <span class="badge-${adherence >= 70 ? 'success' : adherence >= 40 ? 'warning' : 'danger'}">
-            ${adherence}% adherence
-          </span>
-        </div>
-        <a href="tel:${patient.phone}" class="btn btn-sm btn-primary">
-          <span class="material-icons-round">call</span>
-        </a>
-      </div>
-    `;
-  }).join('');
-}
-
-// ADD USER FORM - FIXED VERSION
-const addUserForm = document.getElementById('addUserForm');
-if (addUserForm) {
-  const roleSelect = document.getElementById('newUserRole');
-  const areaGroup = document.getElementById('newUserAreaGroup');
-  const areaSelect = document.getElementById('newUserArea');
-
-  // Show/hide area field based on role - INITIALIZE ON LOAD
-  function updateAreaField() {
-    const role = roleSelect.value;
-    if (role === 'patient' || role === 'worker') {
-      if (areaGroup) areaGroup.style.display = 'block';
-      if (areaSelect) areaSelect.required = true;
-    } else {
-      if (areaGroup) areaGroup.style.display = 'none';
-      if (areaSelect) areaSelect.required = false;
-    }
-  }
-
-  // Initialize on page load
-  updateAreaField();
-
-  // Update when role changes
-  roleSelect.addEventListener('change', updateAreaField);
-
-  addUserForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    
-    const role = document.getElementById('newUserRole').value;
-    const name = document.getElementById('newUserName').value.trim();
-    const phone = document.getElementById('newUserPhone').value.trim();
-    const area = document.getElementById('newUserArea').value;
-    const password = document.getElementById('newUserPassword').value.trim();
-    
-    // Validate
-    if (!name || !phone || !password) {
-      alert('❌ Please fill all required fields.');
-      return;
-    }
-
-    if ((role === 'patient' || role === 'worker') && !area) {
-      alert('❌ Please select an area for this user.');
-      return;
-    }
-
-    // Check if phone already exists
-    const users = getAllUsers();
-    const existing = users.find(u => u.phone === phone);
-    if (existing) {
-      alert('❌ A user with this phone number already exists!');
-      return;
-    }
-
-    // Create new user
-    const newUser = {
-      id: 'user_' + Date.now(),
-      name,
-      phone,
-      password,
-      role,
-      area: area || null,
-      createdAt: new Date().toISOString()
-    };
-
-    saveUser(newUser);
-    
-    alert(`✅ ${role.charAt(0).toUpperCase() + role.slice(1)} "${name}" added successfully!`);
-    
-    // Reset form
-    addUserForm.reset();
-    
-    // Re-initialize area field visibility after reset
-    updateAreaField();
-    
-    // Reload users list
-    loadUsersTab();
-  });
-}
-
-
-
-function loadAdminStats() {
-  const users = getAllUsers();
-  const logs = getFromStorage(STORAGE_KEYS.ifaLogs) || [];
-  
-  const patients = users.filter(u => u.role === 'patient');
-  const workers = users.filter(u => u.role === 'worker');
-  
-  document.getElementById('totalPatients').textContent = patients.length;
-  document.getElementById('totalWorkers').textContent = workers.length;
-  document.getElementById('totalLogs').textContent = logs.length;
-}
-
-function loadAllUsersAdmin() {
-  const users = getAllUsers();
-  const container = document.getElementById('usersList');
-  if (!container) return;
-  
-  if (users.length === 0) {
-    container.innerHTML = '<p class="text-muted">No users found.</p>';
-    return;
-  }
-  
-  container.innerHTML = users.map(user => `
-    <div class="user-card">
-      <div class="user-info">
-        <strong>${user.name}</strong>
-        <div class="text-muted">${user.phone}</div>
-      </div>
-      <span class="badge-${user.role === 'patient' ? 'primary' : user.role === 'worker' ? 'success' : 'warning'}">
-        ${user.role}
-      </span>
-    </div>
-  `).join('');
-}
-
-// ===== UTILITY FUNCTIONS =====
-function formatDate(dateStr) {
-  const d = new Date(dateStr);
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-// ===== WORKER DASHBOARD ENHANCEMENTS =====
-let currentFilter = 'all';
-let selectedPatientId = null;
-let modalWeekChart = null;
-let modalMonthChart = null;
-
-function initWorkerDashboard() {
-  const user = getCurrentUser();
-  if (!user || user.role !== 'worker') {
-    window.location.href = 'index.html';
-    return;
-  }
+  const workerNameEl = document.getElementById('workerName');
+  if (workerNameEl) workerNameEl.textContent = user.name.split(' ')[0] || 'Worker';
 
   document.getElementById('logoutBtn')?.addEventListener('click', logout);
-  
-  // Filter buttons
-  const filterBtns = document.querySelectorAll('.filter-btn[data-filter]');
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentFilter = btn.getAttribute('data-filter');
-      filterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      loadWorkerPatients();
-    });
-  });
+  document.getElementById('refreshBtn')?.addEventListener('click', loadWorkerPatients);
+  document.getElementById('closeModalBtn')?.addEventListener('click', closePatientModal);
 
-  loadWorkerStats();
   loadWorkerPatients();
 }
 
-function loadWorkerStats() {
+async function loadWorkerPatients() {
   const user = getCurrentUser();
-  const assignments = getFromStorage('ifa_assignments') || [];
-  const workerAssignments = assignments.filter(a => a.workerId === user.id);
   
-  const users = getAllUsers();
-  const logs = getFromStorage(STORAGE_KEYS.ifaLogs) || [];
-  
-  const assignedPatientIds = workerAssignments.map(a => a.patientId);
-  const assignedPatients = users.filter(u => assignedPatientIds.includes(u.id));
-  
-  // Calculate average adherence
-  let totalAdherence = 0;
-  let criticalCount = 0;
-  
-  assignedPatients.forEach(patient => {
-    const patientLogs = logs.filter(l => l.userId === patient.id);
-    const recentLogs = patientLogs.slice(-30);
-    const taken = recentLogs.filter(l => l.status === 'taken').length;
-    const adherence = recentLogs.length ? (taken / recentLogs.length) * 100 : 0;
+  try {
+    // Get assignments for this worker
+    const assignmentsSnapshot = await db.collection('assignments')
+      .where('workerId', '==', user.id)
+      .get();
     
-    totalAdherence += adherence;
-    if (adherence < 40) criticalCount++;
-  });
-  
-  const avgAdherence = assignedPatients.length ? Math.round(totalAdherence / assignedPatients.length) : 0;
-  
-  document.getElementById('assignedCount').textContent = assignedPatients.length;
-  document.getElementById('avgAdherence').textContent = avgAdherence + '%';
-  document.getElementById('criticalCount').textContent = criticalCount;
+    const patientIds = assignmentsSnapshot.docs.map(doc => doc.data().patientId);
+    
+    if (patientIds.length === 0) {
+      document.getElementById('patientsList').innerHTML = `
+        <p class="text-gray-500 text-sm text-center py-4">No patients assigned yet</p>
+      `;
+      document.getElementById('totalPatients').textContent = '0';
+      return;
+    }
+
+    // Get patient details
+    const patientsSnapshot = await db.collection('users')
+      .where(firebase.firestore.FieldPath.documentId(), 'in', patientIds)
+      .get();
+    
+    const patients = patientsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    
+    // Get logs for adherence calculation
+    let totalAdherence = 0;
+    let needsFollowup = 0;
+
+    const patientsHtml = await Promise.all(patients.map(async (patient) => {
+      const logsSnapshot = await db.collection('ifa_logs')
+        .where('userId', '==', patient.id)
+        .get();
+      
+      const logs = logsSnapshot.docs.map(doc => doc.data());
+      const recentLogs = logs.slice(0, 30);
+      const taken = recentLogs.filter(l => l.status === 'taken').length;
+      const adherence = recentLogs.length ? Math.round((taken / recentLogs.length) * 100) : 0;
+      
+      totalAdherence += adherence;
+      if (adherence < 70) needsFollowup++;
+
+      return `
+        <div class="flex items-center justify-between p-4 bg-white/50 rounded-xl hover:bg-white/80 transition cursor-pointer" onclick="showPatientDetails('${patient.id}')">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center">
+              <span class="material-icons-round text-primary-600">pregnant_woman</span>
+            </div>
+            <div>
+              <div class="font-semibold text-gray-800">${patient.name}</div>
+              <div class="text-sm text-gray-600">${patient.area || 'N/A'}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="px-3 py-1 rounded-full text-xs font-semibold ${adherence >= 80 ? 'bg-green-100 text-green-700' : adherence >= 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}">
+              ${adherence}%
+            </div>
+            <span class="material-icons-round text-gray-400">chevron_right</span>
+          </div>
+        </div>
+      `;
+    }));
+
+    document.getElementById('patientsList').innerHTML = patientsHtml.join('');
+    document.getElementById('totalPatients').textContent = patients.length;
+    document.getElementById('adherenceRate').textContent = Math.round(totalAdherence / patients.length) + '%';
+    document.getElementById('needsFollowup').textContent = needsFollowup;
+    
+  } catch (error) {
+    console.error('Error loading patients:', error);
+  }
 }
 
-function loadWorkerPatients() {
-  const user = getCurrentUser();
-  const assignments = getFromStorage('ifa_assignments') || [];
-  const workerAssignments = assignments.filter(a => a.workerId === user.id);
-  
-  const users = getAllUsers();
-  const logs = getFromStorage(STORAGE_KEYS.ifaLogs) || [];
-  
-  const assignedPatientIds = workerAssignments.map(a => a.patientId);
-  let assignedPatients = users.filter(u => assignedPatientIds.includes(u.id));
-  
-  // Apply filter
-  if (currentFilter !== 'all') {
-    assignedPatients = assignedPatients.filter(patient => {
-      const patientLogs = logs.filter(l => l.userId === patient.id);
-      const recentLogs = patientLogs.slice(-30);
-      const taken = recentLogs.filter(l => l.status === 'taken').length;
-      const adherence = recentLogs.length ? (taken / recentLogs.length) * 100 : 0;
-      
-      if (currentFilter === 'good') return adherence >= 70;
-      if (currentFilter === 'warning') return adherence >= 40 && adherence < 70;
-      if (currentFilter === 'critical') return adherence < 40;
-      return true;
-    });
-  }
-  
-  const container = document.getElementById('patientsList');
-  if (!container) return;
-  
-  if (assignedPatients.length === 0) {
-    container.innerHTML = '<div class="card"><p class="text-muted">No patients match this filter.</p></div>';
-    return;
-  }
-  
-  container.innerHTML = assignedPatients.map(patient => {
-    const patientLogs = logs.filter(l => l.userId === patient.id);
-    const recentLogs = patientLogs.slice(-30);
-    const taken = recentLogs.filter(l => l.status === 'taken').length;
-    const adherence = recentLogs.length ? Math.round((taken / recentLogs.length) * 100) : 0;
+async function showPatientDetails(patientId) {
+  try {
+    // Get patient info
+    const patientDoc = await db.collection('users').doc(patientId).get();
+    const patient = { id: patientDoc.id, ...patientDoc.data() };
     
-    // Calculate streak
+    // Get logs
+    const logsSnapshot = await db.collection('ifa_logs')
+      .where('userId', '==', patientId)
+      .get();
+    
+    const logs = logsSnapshot.docs
+      .map(doc => doc.data())
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+    
+    // Calculate stats
     let streak = 0;
-    const sortedLogs = [...patientLogs].sort((a, b) => b.date.localeCompare(a.date));
-    for (const log of sortedLogs) {
+    for (const log of logs) {
       if (log.status === 'taken') streak++;
       else break;
     }
     
-    const statusClass = adherence >= 70 ? 'success' : adherence >= 40 ? 'warning' : 'danger';
+    const recentLogs = logs.slice(0, 30);
+    const taken = recentLogs.filter(l => l.status === 'taken').length;
+    const adherence = recentLogs.length ? Math.round((taken / recentLogs.length) * 100) : 0;
     
-    return `
-      <div class="card patient-card-detailed" onclick="showPatientDetail('${patient.id}')">
-        <div class="patient-card-header">
-          <div>
-            <strong>${patient.name}</strong>
-            <div class="text-muted">${patient.phone}</div>
-            ${patient.area ? `<div class="text-muted">📍 ${patient.area}</div>` : ''}
-          </div>
-          <span class="badge-${statusClass}">${adherence}%</span>
-        </div>
-        <div class="patient-card-stats">
-          <div class="mini-stat">
-            <span class="mini-stat-label">Streak</span>
-            <span class="mini-stat-value">🔥 ${streak}</span>
-          </div>
-          <div class="mini-stat">
-            <span class="mini-stat-label">Total Logs</span>
-            <span class="mini-stat-value">💊 ${patientLogs.length}</span>
-          </div>
-          <div class="mini-stat">
-            <span class="mini-stat-label">Last Log</span>
-            <span class="mini-stat-value">${sortedLogs[0] ? formatDate(sortedLogs[0].date) : 'Never'}</span>
-          </div>
-        </div>
-        <div class="patient-card-actions">
-          <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); window.location.href='tel:${patient.phone}'">
-            <span class="material-icons-round">call</span>
-            Call
-          </button>
-          <button class="btn btn-sm btn-success" onclick="event.stopPropagation(); showPatientDetail('${patient.id}')">
-            <span class="material-icons-round">analytics</span>
-            Details
-          </button>
-        </div>
+    // Get symptoms
+    const symptomsSnapshot = await db.collection('symptoms')
+      .where('userId', '==', patientId)
+      .get();
+    
+    const symptoms = symptomsSnapshot.docs
+      .map(doc => doc.data())
+      .sort((a, b) => {
+        const timeA = a.createdAt ? a.createdAt.toMillis() : 0;
+        const timeB = b.createdAt ? b.createdAt.toMillis() : 0;
+        return timeB - timeA;
+      })
+      .slice(0, 5);
+    
+    // Update modal
+    document.getElementById('modalPatientName').textContent = patient.name;
+    document.getElementById('modalPatientArea').textContent = patient.area || 'N/A';
+    document.getElementById('modalStreak').textContent = streak;
+    document.getElementById('modalAdherence').textContent = adherence + '%';
+    document.getElementById('callPatientBtn').href = `tel:${patient.phone}`;
+    
+    // Logs HTML
+    const logsHtml = logs.slice(0, 7).map(log => `
+      <div class="flex items-center gap-2 p-2 bg-white/50 rounded-lg">
+        <span class="material-icons-round text-sm ${log.status === 'taken' ? 'text-green-600' : 'text-red-600'}">
+          ${log.status === 'taken' ? 'check_circle' : 'cancel'}
+        </span>
+        <span class="text-sm text-gray-700">${formatDate(log.date)}</span>
+        <span class="text-xs text-gray-500 ml-auto">${log.status === 'taken' ? 'Taken' : 'Missed'}</span>
       </div>
-    `;
-  }).join('');
-}
-
-function showPatientDetail(patientId) {
-  selectedPatientId = patientId;
-  const users = getAllUsers();
-  const patient = users.find(u => u.id === patientId);
-  if (!patient) return;
-  
-  const logs = getFromStorage(STORAGE_KEYS.ifaLogs) || [];
-  const patientLogs = logs.filter(l => l.userId === patientId);
-  const symptoms = getFromStorage(STORAGE_KEYS.symptoms) || [];
-  const patientSymptoms = symptoms.filter(s => s.userId === patientId);
-  
-  // Update modal header
-  document.getElementById('modalPatientName').textContent = patient.name;
-  document.getElementById('modalCallBtn').href = `tel:${patient.phone}`;
-  document.getElementById('modalSmsBtn').href = `sms:${patient.phone}`;
-  
-  // Calculate stats
-  let streak = 0;
-  const sortedLogs = [...patientLogs].sort((a, b) => b.date.localeCompare(a.date));
-  for (const log of sortedLogs) {
-    if (log.status === 'taken') streak++;
-    else break;
+    `).join('');
+    
+    document.getElementById('modalLogs').innerHTML = logsHtml || '<p class="text-gray-500 text-sm text-center py-2">No logs yet</p>';
+    
+    // Symptoms HTML
+    const symptomsHtml = symptoms.map(symptom => `
+      <div class="p-3 bg-white/50 rounded-lg border-l-4 ${symptom.severity === 'Severe' ? 'border-red-500' : symptom.severity === 'Moderate' ? 'border-yellow-500' : 'border-green-500'}">
+        <div class="flex justify-between items-start mb-1">
+          <span class="text-xs font-semibold ${symptom.severity === 'Severe' ? 'text-red-700' : symptom.severity === 'Moderate' ? 'text-yellow-700' : 'text-green-700'}">${symptom.severity}</span>
+          <span class="text-xs text-gray-500">${formatDate(symptom.createdAt ? symptom.createdAt.toDate().toISOString() : new Date().toISOString())}</span>
+        </div>
+        <div class="text-sm text-gray-800">${symptom.symptoms.join(', ')}</div>
+      </div>
+    `).join('');
+    
+    document.getElementById('modalSymptoms').innerHTML = symptomsHtml || '<p class="text-gray-500 text-sm text-center py-2">No symptoms reported</p>';
+    
+    // Show modal
+    document.getElementById('patientModal').classList.remove('hidden');
+    
+  } catch (error) {
+    console.error('Error loading patient details:', error);
   }
-  
-  const recentLogs = patientLogs.slice(-30);
-  const taken = recentLogs.filter(l => l.status === 'taken').length;
-  const adherence = recentLogs.length ? Math.round((taken / recentLogs.length) * 100) : 0;
-  
-  document.getElementById('modalStreak').textContent = streak;
-  document.getElementById('modalTotal').textContent = patientLogs.length;
-  document.getElementById('modalAdherence').textContent = adherence + '%';
-  
-  // Recent activity
-  const activityHtml = sortedLogs.slice(0, 5).map(log => `
-    <div class="activity-item">
-      <div class="activity-icon ${log.status === 'taken' ? 'success' : 'danger'}">
-        <span class="material-icons-round">${log.status === 'taken' ? 'check_circle' : 'cancel'}</span>
-      </div>
-      <div class="activity-details">
-        <div>${log.status === 'taken' ? 'Tablet taken' : 'Tablet missed'}</div>
-        <div class="text-muted">${formatDate(log.date)}</div>
-      </div>
-    </div>
-  `).join('');
-  document.getElementById('modalActivity').innerHTML = activityHtml || '<p class="text-muted">No activity yet</p>';
-  
-  // Recent symptoms
-  const symptomsHtml = patientSymptoms.slice(-5).reverse().map(symptom => `
-    <div class="symptom-card">
-      <div class="symptom-header">
-        <span class="badge-${symptom.severity.toLowerCase()}">${symptom.severity}</span>
-        <span class="text-muted">${formatDate(symptom.createdAt)}</span>
-      </div>
-      <div class="symptom-body">
-        <strong>Symptoms:</strong> ${symptom.symptoms.join(', ')}
-        ${symptom.notes ? `<br><strong>Notes:</strong> ${symptom.notes}` : ''}
-      </div>
-    </div>
-  `).join('');
-  document.getElementById('modalSymptoms').innerHTML = symptomsHtml || '<p class="text-muted">No symptoms logged</p>';
-  
-  // Render charts
-  renderPatientCharts(patientLogs);
-  
-  // Show modal
-  document.getElementById('patientModal').classList.remove('hidden');
 }
 
 function closePatientModal() {
   document.getElementById('patientModal').classList.add('hidden');
-  if (modalWeekChart) {
-    modalWeekChart.destroy();
-    modalWeekChart = null;
-  }
-  if (modalMonthChart) {
-    modalMonthChart.destroy();
-    modalMonthChart = null;
-  }
 }
 
-function renderPatientCharts(logs) {
-  // 7-Day Chart
-  const weekLabels = [];
-  const weekData = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const iso = d.toISOString().slice(0, 10);
-    weekLabels.push(d.toLocaleDateString('en-IN', { weekday: 'short' }));
-    const log = logs.find(l => l.date === iso);
-    weekData.push(log && log.status === 'taken' ? 1 : 0);
-  }
-
-  const weekCtx = document.getElementById('modalWeekChart');
-  if (weekCtx) {
-    if (modalWeekChart) modalWeekChart.destroy();
-    modalWeekChart = new Chart(weekCtx, {
-      type: 'bar',
-      data: {
-        labels: weekLabels,
-        datasets: [{
-          label: 'Taken',
-          data: weekData,
-          backgroundColor: '#4caf50',
-          borderRadius: 8
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: { beginAtZero: true, max: 1, ticks: { stepSize: 1 } }
-        },
-        plugins: { legend: { display: false } }
-      }
-    });
-  }
-
-  // 30-Day Chart
-  const monthLabels = [];
-  const monthTaken = [];
-  const monthMissed = [];
-  
-  for (let i = 29; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const iso = d.toISOString().slice(0, 10);
-    monthLabels.push(d.getDate());
-    const log = logs.find(l => l.date === iso);
-    monthTaken.push(log && log.status === 'taken' ? 1 : 0);
-    monthMissed.push(log && log.status === 'missed' ? 1 : 0);
-  }
-
-  const monthCtx = document.getElementById('modalMonthChart');
-  if (monthCtx) {
-    if (modalMonthChart) modalMonthChart.destroy();
-    modalMonthChart = new Chart(monthCtx, {
-      type: 'line',
-      data: {
-        labels: monthLabels,
-        datasets: [
-          {
-            label: 'Taken',
-            data: monthTaken,
-            borderColor: '#4caf50',
-            backgroundColor: 'rgba(76, 175, 80, 0.1)',
-            tension: 0.4
-          },
-          {
-            label: 'Missed',
-            data: monthMissed,
-            borderColor: '#f44336',
-            backgroundColor: 'rgba(244, 67, 54, 0.1)',
-            tension: 0.4
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: { beginAtZero: true, max: 1, ticks: { stepSize: 1 } }
-        }
-      }
-    });
-  }
-}
-
-// ===== ADMIN DASHBOARD ENHANCEMENTS =====
-let currentTab = 'overview';
-let currentUserFilter = 'all';
-let systemChart = null;
-
+// ===== ADMIN DASHBOARD =====
 function initAdminDashboard() {
   const user = getCurrentUser();
   if (!user || user.role !== 'admin') {
@@ -1219,457 +812,284 @@ function initAdminDashboard() {
   }
 
   document.getElementById('logoutBtn')?.addEventListener('click', logout);
-  
-  // Tab navigation
-  const tabBtns = document.querySelectorAll('.tab-btn');
-  tabBtns.forEach(btn => {
+
+  // Bottom nav
+  const navBtns = document.querySelectorAll('.nav-btn');
+  const tabs = {
+    overview: document.getElementById('overviewTab'),
+    users: document.getElementById('usersTab'),
+    assignments: document.getElementById('assignmentsTab')
+  };
+
+  navBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      currentTab = btn.getAttribute('data-tab');
-      tabBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      const tab = btn.getAttribute('data-tab');
       
-      document.querySelectorAll('.tab-content').forEach(content => {
-        const contentName = content.getAttribute('data-content');
-        content.classList.toggle('hidden', contentName !== currentTab);
+      navBtns.forEach(b => {
+        b.classList.remove('active', 'text-primary-600', 'bg-primary-50');
+        b.classList.add('text-gray-600');
+      });
+      btn.classList.add('active', 'text-primary-600', 'bg-primary-50');
+      btn.classList.remove('text-gray-600');
+      
+      const indicator = document.getElementById('tabIndicator');
+      if (indicator) {
+        indicator.style.width = btn.offsetWidth + 'px';
+        indicator.style.left = btn.offsetLeft + 'px';
+      }
+      
+      Object.keys(tabs).forEach(key => {
+        if (tabs[key]) tabs[key].classList.toggle('hidden', key !== tab);
       });
       
-      if (currentTab === 'overview') loadAdminOverview();
-      if (currentTab === 'assignments') loadAssignmentsTab();
-      if (currentTab === 'users') loadUsersTab();
+      if (tab === 'overview') loadAdminOverview();
+      else if (tab === 'users') loadAllUsers();
+      else if (tab === 'assignments') loadAssignments();
     });
   });
 
-  // User role filters
-  const userFilterBtns = document.querySelectorAll('.user-filters .filter-btn');
-  userFilterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentUserFilter = btn.getAttribute('data-role');
-      userFilterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      loadUsersTab();
-    });
-  });
-
-  // Area filter
-  const areaFilter = document.getElementById('areaFilter');
-  if (areaFilter) {
-    areaFilter.addEventListener('change', loadAssignmentsTab);
+  // Initialize indicator
+  const firstBtn = navBtns[0];
+  const indicator = document.getElementById('tabIndicator');
+  if (indicator && firstBtn) {
+    indicator.style.width = firstBtn.offsetWidth + 'px';
+    indicator.style.left = firstBtn.offsetLeft + 'px';
   }
+
+  // Assignment form
+  document.getElementById('assignmentForm')?.addEventListener('submit', handleAssignment);
 
   loadAdminOverview();
+  loadWorkersAndPatients();
 }
 
-function loadAdminOverview() {
-  const users = getAllUsers();
-  const logs = getFromStorage(STORAGE_KEYS.ifaLogs) || [];
-  
-  const patients = users.filter(u => u.role === 'patient');
-  const workers = users.filter(u => u.role === 'worker');
-  
-  document.getElementById('totalPatients').textContent = patients.length;
-  document.getElementById('totalWorkers').textContent = workers.length;
-  document.getElementById('totalLogs').textContent = logs.length;
-  
-  // Render system chart
-  renderSystemChart(logs);
-  
-  // Top workers
-  loadTopWorkers(workers, patients, logs);
-  
-  // Critical patients
-  loadCriticalPatients(patients, logs);
-}
-
-function renderSystemChart(logs) {
-  // Last 30 days system-wide adherence
-  const labels = [];
-  const dataAdherence = [];
-  
-  for (let i = 29; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const iso = d.toISOString().slice(0, 10);
-    labels.push(d.getDate());
+async function loadAdminOverview() {
+  try {
+    // Get all users
+    const usersSnapshot = await db.collection('users').get();
+    const users = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     
-    const dayLogs = logs.filter(l => l.date === iso);
-    const taken = dayLogs.filter(l => l.status === 'taken').length;
-    const adherence = dayLogs.length ? (taken / dayLogs.length) * 100 : 0;
-    dataAdherence.push(adherence);
-  }
-  
-  const ctx = document.getElementById('systemChart');
-  if (ctx) {
-    if (systemChart) systemChart.destroy();
-    systemChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: labels,
-        datasets: [{
-          label: 'Daily Adherence %',
-          data: dataAdherence,
-          borderColor: '#4caf50',
-          backgroundColor: 'rgba(76, 175, 80, 0.1)',
-          tension: 0.4,
-          fill: true
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: { beginAtZero: true, max: 100 }
-        }
-      }
-    });
-  }
-}
-
-function loadTopWorkers(workers, patients, logs) {
-  const assignments = getFromStorage('ifa_assignments') || [];
-  
-  const workerStats = workers.map(worker => {
-    const workerAssignments = assignments.filter(a => a.workerId === worker.id);
-    const assignedPatientIds = workerAssignments.map(a => a.patientId);
-    const assignedPatients = patients.filter(p => assignedPatientIds.includes(p.id));
+    const patients = users.filter(u => u.role === 'patient');
+    const workers = users.filter(u => u.role === 'worker');
     
+    // Get all logs
+    const logsSnapshot = await db.collection('ifa_logs').get();
+    const logs = logsSnapshot.docs.map(doc => doc.data());
+    
+    const today = new Date().toISOString().slice(0, 10);
+    const todayLogs = logs.filter(l => l.date === today);
+    
+    // Get symptoms
+    const symptomsSnapshot = await db.collection('symptoms').get();
+    
+    // Calculate avg adherence
     let totalAdherence = 0;
-    assignedPatients.forEach(patient => {
+    for (const patient of patients) {
       const patientLogs = logs.filter(l => l.userId === patient.id);
-      const recentLogs = patientLogs.slice(-30);
+      const recentLogs = patientLogs.slice(0, 30);
       const taken = recentLogs.filter(l => l.status === 'taken').length;
-      const adherence = recentLogs.length ? (taken / recentLogs.length) * 100 : 0;
+      const adherence = recentLogs.length ? Math.round((taken / recentLogs.length) * 100) : 0;
       totalAdherence += adherence;
-    });
-    
-    const avgAdherence = assignedPatients.length ? totalAdherence / assignedPatients.length : 0;
-    
-    return { worker, patientCount: assignedPatients.length, avgAdherence };
-  });
-  
-  workerStats.sort((a, b) => b.avgAdherence - a.avgAdherence);
-  
-  const container = document.getElementById('topWorkersList');
-  if (!container) return;
-  
-  const html = workerStats.slice(0, 5).map((stat, index) => `
-    <div class="worker-stat-card">
-      <div class="rank-badge">#${index + 1}</div>
-      <div class="worker-info">
-        <strong>${stat.worker.name}</strong>
-        <div class="text-muted">${stat.patientCount} patients</div>
-      </div>
-      <span class="badge-success">${Math.round(stat.avgAdherence)}%</span>
-    </div>
-  `).join('');
-  
-  container.innerHTML = html || '<p class="text-muted">No workers found</p>';
-}
-
-function loadCriticalPatients(patients, logs) {
-  const criticalPatients = patients.filter(patient => {
-    const patientLogs = logs.filter(l => l.userId === patient.id);
-    const recentLogs = patientLogs.slice(-30);
-    const taken = recentLogs.filter(l => l.status === 'taken').length;
-    const adherence = recentLogs.length ? (taken / recentLogs.length) * 100 : 0;
-    return adherence < 40 && recentLogs.length > 0;
-  });
-  
-  const container = document.getElementById('criticalPatientsList');
-  if (!container) return;
-  
-  if (criticalPatients.length === 0) {
-    container.innerHTML = '<p class="text-muted">🎉 No critical patients! Everyone is doing well.</p>';
-    return;
-  }
-  
-  const html = criticalPatients.map(patient => {
-    const patientLogs = logs.filter(l => l.userId === patient.id);
-    const recentLogs = patientLogs.slice(-30);
-    const taken = recentLogs.filter(l => l.status === 'taken').length;
-    const adherence = Math.round((taken / recentLogs.length) * 100);
-    
-    return `
-      <div class="critical-patient-card">
-        <div class="patient-info">
-          <strong>${patient.name}</strong>
-          <div class="text-muted">${patient.phone}</div>
-        </div>
-        <span class="badge-danger">${adherence}%</span>
-      </div>
-    `;
-  }).join('');
-  
-  container.innerHTML = html;
-}
-
-function loadAssignmentsTab() {
-  const selectedArea = document.getElementById('areaFilter')?.value || 'all';
-  const users = getAllUsers();
-  let patients = users.filter(u => u.role === 'patient');
-  let workers = users.filter(u => u.role === 'worker');
-  
-  if (selectedArea !== 'all') {
-    patients = patients.filter(p => p.area === selectedArea);
-    workers = workers.filter(w => w.area === selectedArea);
-  }
-  
-  const assignments = getFromStorage('ifa_assignments') || [];
-  const assignedPatientIds = assignments.map(a => a.patientId);
-  const unassignedPatients = patients.filter(p => !assignedPatientIds.includes(p.id));
-  
-  // Unassigned patients
-  const unassignedContainer = document.getElementById('unassignedList');
-  if (unassignedContainer) {
-    if (unassignedPatients.length === 0) {
-      unassignedContainer.innerHTML = '<p class="text-muted">✅ All patients assigned!</p>';
-    } else {
-      unassignedContainer.innerHTML = unassignedPatients.map(patient => `
-        <div class="assignment-patient-card" draggable="true" data-patient-id="${patient.id}">
-          <div>
-            <strong>${patient.name}</strong>
-            <div class="text-muted">${patient.phone}</div>
-            ${patient.area ? `<div class="text-muted">📍 ${patient.area}</div>` : ''}
-          </div>
-        </div>
-      `).join('');
     }
-  }
-  
-  // Workers list
-  const workersContainer = document.getElementById('workersList');
-  if (workersContainer) {
-    if (workers.length === 0) {
-      workersContainer.innerHTML = '<p class="text-muted">No workers in this area.</p>';
-    } else {
-      workersContainer.innerHTML = workers.map(worker => {
-        const workerPatients = assignments.filter(a => a.workerId === worker.id).length;
-        return `
-          <div class="assignment-worker-card" data-worker-id="${worker.id}">
-            <div>
-              <strong>${worker.name}</strong>
-              <div class="text-muted">${workerPatients} patients assigned</div>
-              ${worker.area ? `<div class="text-muted">📍 ${worker.area}</div>` : ''}
-            </div>
-            <button class="btn btn-sm btn-primary" onclick="showAssignDialog('${worker.id}')">
-              <span class="material-icons-round">add</span>
-              Assign
-            </button>
-          </div>
-        `;
-      }).join('');
-    }
-  }
-  
-  // Current assignments
-  loadCurrentAssignments();
-}
-
-function showAssignDialog(workerId) {
-  const users = getAllUsers();
-  const worker = users.find(u => u.id === workerId);
-  const patients = users.filter(u => u.role === 'patient');
-  const assignments = getFromStorage('ifa_assignments') || [];
-  const assignedPatientIds = assignments.map(a => a.patientId);
-  const unassignedPatients = patients.filter(p => !assignedPatientIds.includes(p.id));
-  
-  if (unassignedPatients.length === 0) {
-    alert('All patients are already assigned!');
-    return;
-  }
-  
-  const patientId = prompt(`Assign patient to ${worker.name}\n\nAvailable patients:\n${unassignedPatients.map((p, i) => `${i + 1}. ${p.name} (${p.phone})`).join('\n')}\n\nEnter patient number:`);
-  
-  if (patientId) {
-    const index = parseInt(patientId) - 1;
-    if (index >= 0 && index < unassignedPatients.length) {
-      const patient = unassignedPatients[index];
-      assignments.push({
-        id: 'assignment_' + Date.now(),
-        workerId: workerId,
-        patientId: patient.id,
-        assignedAt: new Date().toISOString()
-      });
-      saveToStorage('ifa_assignments', assignments);
-      alert(`✅ ${patient.name} assigned to ${worker.name}!`);
-      loadAssignmentsTab();
-    } else {
-      alert('Invalid patient number.');
-    }
-  }
-}
-
-function loadCurrentAssignments() {
-  const assignments = getFromStorage('ifa_assignments') || [];
-  const users = getAllUsers();
-  
-  const container = document.getElementById('currentAssignmentsList');
-  if (!container) return;
-  
-  if (assignments.length === 0) {
-    container.innerHTML = '<p class="text-muted">No assignments yet.</p>';
-    return;
-  }
-  
-  const html = assignments.map(assignment => {
-    const worker = users.find(u => u.id === assignment.workerId);
-    const patient = users.find(u => u.id === assignment.patientId);
+    const avgAdherence = patients.length ? Math.round(totalAdherence / patients.length) : 0;
     
-    if (!worker || !patient) return '';
+    // Update UI
+    document.getElementById('totalUsers').textContent = users.length;
+    document.getElementById('totalPatientsCount').textContent = patients.length;
+    document.getElementById('totalWorkersCount').textContent = workers.length;
+    document.getElementById('totalLogs').textContent = logs.length;
+    document.getElementById('todayLogs').textContent = todayLogs.length;
+    document.getElementById('avgAdherence').textContent = avgAdherence + '%';
+    document.getElementById('totalSymptoms').textContent = symptomsSnapshot.size;
     
-    return `
-      <div class="assignment-card">
-        <div class="assignment-info">
-          <div>
-            <strong>👩‍⚕️ ${worker.name}</strong> → <strong>👶 ${patient.name}</strong>
-            <div class="text-muted">Assigned: ${formatDate(assignment.assignedAt)}</div>
-          </div>
-        </div>
-        <button class="btn btn-sm btn-danger" onclick="removeAssignment('${assignment.id}')">
-          <span class="material-icons-round">delete</span>
-        </button>
-      </div>
-    `;
-  }).join('');
-  
-  container.innerHTML = html;
-}
-
-function removeAssignment(assignmentId) {
-  if (!confirm('Remove this assignment?')) return;
-  
-  let assignments = getFromStorage('ifa_assignments') || [];
-  assignments = assignments.filter(a => a.id !== assignmentId);
-  saveToStorage('ifa_assignments', assignments);
-  alert('✅ Assignment removed!');
-  loadAssignmentsTab();
-}
-
-function loadUsersTab() {
-  const users = getAllUsers();
-  let filteredUsers = users;
-  
-  if (currentUserFilter !== 'all') {
-    filteredUsers = users.filter(u => u.role === currentUserFilter);
-  }
-  
-  // Sort by creation date (newest first)
-  filteredUsers.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  
-  const container = document.getElementById('usersList');
-  const countEl = document.getElementById('userCount');
-  
-  if (countEl) countEl.textContent = filteredUsers.length;
-  
-  if (!container) return;
-  
-  if (filteredUsers.length === 0) {
-    container.innerHTML = '<p class="text-muted">No users found.</p>';
-    return;
-  }
-  
-  container.innerHTML = filteredUsers.map(user => {
-    const createdDate = new Date(user.createdAt).toLocaleDateString('en-IN', { 
-      day: 'numeric', 
-      month: 'short', 
-      year: 'numeric' 
-    });
+    // Recent activity
+    const recentLogs = logs
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .slice(0, 10);
     
-    return `
-      <div class="user-card">
-        <div class="user-info">
-          <strong>${user.name}</strong>
-          <div class="text-muted">📱 ${user.phone}</div>
-          ${user.area ? `<div class="text-muted">📍 ${user.area}</div>` : ''}
-          <div class="text-muted" style="font-size: 0.75rem; margin-top: 4px;">
-            Joined: ${createdDate}
-          </div>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
-          <span class="badge-${user.role === 'patient' ? 'primary' : user.role === 'worker' ? 'success' : 'warning'}">
-            ${user.role.toUpperCase()}
+    const activityHtml = await Promise.all(recentLogs.map(async (log) => {
+      const userDoc = await db.collection('users').doc(log.userId).get();
+      const user = userDoc.data();
+      
+      return `
+        <div class="flex items-center gap-3 p-3 bg-white/50 rounded-xl">
+          <span class="material-icons-round ${log.status === 'taken' ? 'text-green-600' : 'text-red-600'}">
+            ${log.status === 'taken' ? 'check_circle' : 'cancel'}
           </span>
-          <button class="btn btn-sm btn-danger" onclick="deleteUser('${user.id}', '${user.name}')">
-            <span class="material-icons-round" style="font-size: 16px;">delete</span>
+          <div class="flex-1">
+            <div class="text-sm font-semibold text-gray-800">${user?.name || 'Unknown'}</div>
+            <div class="text-xs text-gray-600">${log.status === 'taken' ? 'Took' : 'Missed'} medicine on ${formatDate(log.date)}</div>
+          </div>
+        </div>
+      `;
+    }));
+    
+    document.getElementById('recentActivity').innerHTML = activityHtml.join('') || '<p class="text-gray-500 text-sm text-center py-4">No activity yet</p>';
+    
+  } catch (error) {
+    console.error('Error loading admin overview:', error);
+  }
+}
+
+async function loadAllUsers() {
+  try {
+    const usersSnapshot = await db.collection('users').get();
+    const users = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    
+    const patients = users.filter(u => u.role === 'patient');
+    const workers = users.filter(u => u.role === 'worker');
+    
+    // Patients HTML
+    const patientsHtml = patients.map(patient => `
+      <div class="flex items-center gap-3 p-3 bg-white/50 rounded-xl">
+        <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center">
+          <span class="material-icons-round text-pink-600">pregnant_woman</span>
+        </div>
+        <div class="flex-1">
+          <div class="font-semibold text-gray-800">${patient.name}</div>
+          <div class="text-sm text-gray-600">${patient.phone} • ${patient.area || 'N/A'}</div>
+        </div>
+      </div>
+    `).join('');
+    
+    document.getElementById('allPatientsList').innerHTML = patientsHtml || '<p class="text-gray-500 text-sm text-center py-4">No patients</p>';
+    
+    // Workers HTML
+    const workersHtml = workers.map(worker => `
+      <div class="flex items-center gap-3 p-3 bg-white/50 rounded-xl">
+        <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+          <span class="material-icons-round text-blue-600">medical_services</span>
+        </div>
+        <div class="flex-1">
+          <div class="font-semibold text-gray-800">${worker.name}</div>
+          <div class="text-sm text-gray-600">${worker.phone} • ${worker.area || 'N/A'}</div>
+        </div>
+      </div>
+    `).join('');
+    
+    document.getElementById('allWorkersList').innerHTML = workersHtml || '<p class="text-gray-500 text-sm text-center py-4">No workers</p>';
+    
+  } catch (error) {
+    console.error('Error loading users:', error);
+  }
+}
+
+async function loadWorkersAndPatients() {
+  try {
+    const usersSnapshot = await db.collection('users').get();
+    const users = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    
+    const patients = users.filter(u => u.role === 'patient');
+    const workers = users.filter(u => u.role === 'worker');
+    
+    // Populate worker dropdown
+    const workerOptions = workers.map(w => `<option value="${w.id}">${w.name} (${w.area || 'N/A'})</option>`).join('');
+    document.getElementById('selectWorker').innerHTML = '<option value="">Select a worker...</option>' + workerOptions;
+    
+    // Populate patient dropdown
+    const patientOptions = patients.map(p => `<option value="${p.id}">${p.name} (${p.area || 'N/A'})</option>`).join('');
+    document.getElementById('selectPatient').innerHTML = '<option value="">Select a patient...</option>' + patientOptions;
+    
+  } catch (error) {
+    console.error('Error loading workers/patients:', error);
+  }
+}
+
+async function handleAssignment(e) {
+  e.preventDefault();
+  
+  const workerId = document.getElementById('selectWorker').value;
+  const patientId = document.getElementById('selectPatient').value;
+  
+  if (!workerId || !patientId) {
+    alert('Please select both worker and patient');
+    return;
+  }
+  
+  try {
+    // Check if assignment already exists
+    const existingSnapshot = await db.collection('assignments')
+      .where('workerId', '==', workerId)
+      .where('patientId', '==', patientId)
+      .get();
+    
+    if (!existingSnapshot.empty) {
+      alert('This assignment already exists!');
+      return;
+    }
+    
+    // Create assignment
+    await db.collection('assignments').add({
+      workerId: workerId,
+      patientId: patientId,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    
+    alert('✅ Assignment created successfully!');
+    e.target.reset();
+    loadAssignments();
+    
+  } catch (error) {
+    console.error('Error creating assignment:', error);
+    alert('Error creating assignment');
+  }
+}
+
+async function loadAssignments() {
+  try {
+    const assignmentsSnapshot = await db.collection('assignments').get();
+    const assignments = assignmentsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    
+    const assignmentsHtml = await Promise.all(assignments.map(async (assignment) => {
+      const workerDoc = await db.collection('users').doc(assignment.workerId).get();
+      const patientDoc = await db.collection('users').doc(assignment.patientId).get();
+      
+      const worker = workerDoc.data();
+      const patient = patientDoc.data();
+      
+      return `
+        <div class="flex items-center justify-between p-4 bg-white/50 rounded-xl">
+          <div class="flex-1">
+            <div class="text-sm font-semibold text-gray-800">👩‍⚕️ ${worker?.name || 'Unknown Worker'}</div>
+            <div class="text-sm text-gray-600">→ 🤰 ${patient?.name || 'Unknown Patient'}</div>
+          </div>
+          <button onclick="deleteAssignment('${assignment.id}')" class="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition">
+            <span class="material-icons-round text-sm">delete</span>
           </button>
         </div>
-      </div>
-    `;
-  }).join('');
-}
-
-// Add delete user function
-function deleteUser(userId, userName) {
-  if (!confirm(`Are you sure you want to delete user "${userName}"? This cannot be undone.`)) {
-    return;
+      `;
+    }));
+    
+    document.getElementById('assignmentsList').innerHTML = assignmentsHtml.join('') || '<p class="text-gray-500 text-sm text-center py-4">No assignments yet</p>';
+    
+  } catch (error) {
+    console.error('Error loading assignments:', error);
   }
-  
-  let users = getAllUsers();
-  users = users.filter(u => u.id !== userId);
-  saveToStorage(STORAGE_KEYS.users, users);
-  
-  // Also remove their logs
-  let logs = getFromStorage(STORAGE_KEYS.ifaLogs) || [];
-  logs = logs.filter(l => l.userId !== userId);
-  saveToStorage(STORAGE_KEYS.ifaLogs, logs);
-  
-  // Remove their symptoms
-  let symptoms = getFromStorage(STORAGE_KEYS.symptoms) || [];
-  symptoms = symptoms.filter(s => s.userId !== userId);
-  saveToStorage(STORAGE_KEYS.symptoms, symptoms);
-  
-  // Remove their emergency contacts
-  let emergency = getFromStorage(STORAGE_KEYS.emergency) || [];
-  emergency = emergency.filter(e => e.userId !== userId);
-  saveToStorage(STORAGE_KEYS.emergency, emergency);
-  
-  // Remove their assignments
-  let assignments = getFromStorage('ifa_assignments') || [];
-  assignments = assignments.filter(a => a.patientId !== userId && a.workerId !== userId);
-  saveToStorage('ifa_assignments', assignments);
-  
-  alert(`✅ User "${userName}" deleted successfully!`);
-  loadUsersTab();
 }
 
-
-// ===== ADD LOCATION TO DEMO PATIENTS =====
-function updateDemoDataWithLocations() {
-  const users = getAllUsers();
+async function deleteAssignment(assignmentId) {
+  if (!confirm('Delete this assignment?')) return;
   
-  // Add area/location to existing demo patients if missing
-  users.forEach(user => {
-    if (!user.area) {
-      if (user.role === 'patient') {
-        // Randomly assign areas to patients
-        const areas = ['Area A', 'Area B', 'Area C', 'Area D'];
-        user.area = areas[Math.floor(Math.random() * areas.length)];
-      } else if (user.role === 'worker') {
-        // Assign workers to specific areas
-        const areas = ['Area A', 'Area B', 'Area C', 'Area D'];
-        user.area = areas[Math.floor(Math.random() * areas.length)];
-      }
-    }
-  });
-  
-  saveToStorage(STORAGE_KEYS.users, users);
+  try {
+    await db.collection('assignments').doc(assignmentId).delete();
+    loadAssignments();
+  } catch (error) {
+    console.error('Error deleting assignment:', error);
+  }
 }
 
-// Call this on app init
-updateDemoDataWithLocations();
-
-// ===== PAGE INITIALIZATION =====
+// ===== INITIALIZE APP =====
 document.addEventListener('DOMContentLoaded', () => {
-  initTheme();
-
+  console.log('🚀 App starting...');
   const path = window.location.pathname;
   
-  if (path.includes('index.html') || path === '/' || path.endsWith('/')) {
-    initLoginPage();
-  } else if (path.includes('patient-dashboard.html')) {
+  if (path.includes('patient-dashboard.html')) {
     initPatientDashboard();
   } else if (path.includes('worker-dashboard.html')) {
     initWorkerDashboard();
   } else if (path.includes('admin-dashboard.html')) {
     initAdminDashboard();
+  } else {
+    initLoginPage();
   }
 });

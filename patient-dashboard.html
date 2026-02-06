@@ -1,189 +1,264 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Patient Dashboard - IFA Care</title>
-  <link rel="stylesheet" href="styles.css">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Material+Icons+Round" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#e0f7fa', 100: '#b2ebf2', 200: '#80deea', 300: '#4dd0e1',
+              400: '#26c6da', 500: '#00bcd4', 600: '#00acc1', 700: '#0097a7',
+              800: '#00838f', 900: '#006064',
+            },
+          },
+        },
+      },
+    }
+  </script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .glass-effect { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(20px); }
+    .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .nav-btn.active { color: #00bcd4 !important; }
+  </style>
 </head>
-<body>
-  <div class="container">
-    <div class="dashboard-header">
+<body class="min-h-screen bg-gray-50">
+
+  <!-- Header -->
+  <div class="gradient-bg text-white px-6 pt-6 pb-24">
+    <div class="flex justify-between items-center mb-6">
       <div>
-        <h1 id="headerTitle">Hi Friend 👶</h1>
-        <p class="text-muted">How are you feeling today?</p>
+        <h1 class="text-2xl font-bold">Hello, <span id="userName">Friend</span>! 👋</h1>
+        <p class="text-sm text-white/80 mt-1">How are you feeling today?</p>
       </div>
-      <div class="header-actions">
-        <button id="themeToggle" class="icon-btn">
-          <span class="material-icons-round">dark_mode</span>
-        </button>
-        <button id="logoutBtn" class="icon-btn">
-          <span class="material-icons-round">logout</span>
-        </button>
-      </div>
+      <button id="logoutBtn" class="p-3 bg-white/20 rounded-full hover:bg-white/30 transition">
+        <span class="material-icons-round">logout</span>
+      </button>
     </div>
 
-    <!-- HOME SECTION -->
-    <div data-section="home">
-      <div class="card">
-        <h3 class="card-title">Today's IFA Tablet</h3>
-        <p class="text-muted">Have you taken your tablet today?</p>
-        <div class="button-group">
-          <button id="btnTaken" class="btn btn-success">
-            <span class="material-icons-round">check_circle</span>
-            <span>Taken</span>
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-3 gap-3">
+      <div class="bg-white/20 backdrop-blur-md rounded-2xl p-4 text-center">
+        <div class="text-3xl font-bold" id="streakCount">0</div>
+        <div class="text-xs text-white/80 mt-1">Day Streak 🔥</div>
+      </div>
+      <div class="bg-white/20 backdrop-blur-md rounded-2xl p-4 text-center">
+        <div class="text-3xl font-bold" id="totalCount">0</div>
+        <div class="text-xs text-white/80 mt-1">Total Logged</div>
+      </div>
+      <div class="bg-white/20 backdrop-blur-md rounded-2xl p-4 text-center">
+        <div class="text-3xl font-bold" id="adherencePercent">0%</div>
+        <div class="text-xs text-white/80 mt-1">Adherence</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="relative -mt-16 px-6 pb-24">
+    
+    <!-- Dashboard Tab -->
+    <div id="dashboardTab" class="space-y-4">
+      
+      <!-- Mark Medicine -->
+      <div class="glass-effect rounded-3xl shadow-xl p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">Today's IFA Tablet 💊</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="markTakenBtn" class="flex flex-col items-center gap-2 p-4 bg-green-500 text-white rounded-2xl hover:bg-green-600 transition shadow-lg">
+            <span class="material-icons-round text-3xl">check_circle</span>
+            <div class="text-sm font-semibold">Mark as Taken</div>
           </button>
-          <button id="btnMissed" class="btn btn-danger">
-            <span class="material-icons-round">cancel</span>
-            <span>Missed</span>
+          <button id="markMissedBtn" class="flex flex-col items-center gap-2 p-4 bg-red-500 text-white rounded-2xl hover:bg-red-600 transition shadow-lg">
+            <span class="material-icons-round text-3xl">cancel</span>
+            <div class="text-sm font-semibold">Mark as Missed</div>
           </button>
         </div>
       </div>
 
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-icon">🔥</div>
-          <div class="stat-value" id="streakLabel">0</div>
-          <div class="stat-label">Day Streak</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon">💊</div>
-          <div class="stat-value" id="totalDoseLabel">0</div>
-          <div class="stat-label">Total Doses</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon">📊</div>
-          <div class="stat-value" id="adherenceLabel">0%</div>
-          <div class="stat-label">Adherence</div>
+      <!-- This Week Chart -->
+      <div class="glass-effect rounded-3xl shadow-xl p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">This Week 📊</h3>
+        <div class="h-48">
+          <canvas id="weekChart"></canvas>
         </div>
       </div>
 
-      <div class="card">
-        <p id="lastDoseLabel" class="text-muted">Last taken: –</p>
+      <!-- This Month Chart -->
+      <div class="glass-effect rounded-3xl shadow-xl p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">Last 30 Days 📈</h3>
+        <div class="h-48">
+          <canvas id="monthChart"></canvas>
+        </div>
       </div>
 
-      <div class="card">
-        <h3 class="card-title">Recent Activity</h3>
-        <div id="activityList"></div>
+      <!-- Recent Activity -->
+      <div class="glass-effect rounded-3xl shadow-xl p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">Recent Activity 📋</h3>
+        <div id="activityList" class="space-y-3">
+          <p class="text-gray-500 text-sm text-center py-4">Loading...</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- History Tab -->
+    <div id="historyTab" class="hidden space-y-4">
+      <div class="glass-effect rounded-3xl shadow-xl p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">Complete History 📜</h3>
+        <div id="historyList" class="space-y-3">
+          <p class="text-gray-500 text-sm text-center py-4">Loading...</p>
+        </div>
       </div>
     </div>
 
-    <!-- HISTORY SECTION -->
-    <div data-section="history" class="hidden">
-      <div class="card">
-        <h3 class="card-title">7-Day Adherence</h3>
-        <canvas id="weekChart" height="200"></canvas>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">Monthly Overview</h3>
-        <canvas id="monthChart" height="200"></canvas>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">All Logs</h3>
-        <div id="allLogsList"></div>
-      </div>
-    </div>
-
-    <!-- SYMPTOMS SECTION -->
-    <div data-section="symptoms" class="hidden">
-      <div class="card">
-        <h3 class="card-title">Log Symptoms</h3>
-        <form id="symptomForm">
-          <div class="form-group">
-            <label>Symptoms (select all that apply)</label>
-            <div class="checkbox-group">
-              <label><input type="checkbox" value="Nausea"> Nausea</label>
-              <label><input type="checkbox" value="Fatigue"> Fatigue</label>
-              <label><input type="checkbox" value="Headache"> Headache</label>
-              <label><input type="checkbox" value="Dizziness"> Dizziness</label>
-              <label><input type="checkbox" value="Constipation"> Constipation</label>
+    <!-- Symptoms Tab -->
+    <div id="symptomsTab" class="hidden space-y-4">
+      <div class="glass-effect rounded-3xl shadow-xl p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">Log Your Symptoms 🩺</h3>
+        <form id="symptomForm" class="space-y-4">
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">What are you experiencing?</label>
+            <div class="space-y-2">
+              <label class="flex items-center gap-2 p-3 bg-white/50 rounded-xl hover:bg-white/80 transition cursor-pointer">
+                <input type="checkbox" name="symptoms" value="Nausea" class="w-5 h-5 text-primary-500">
+                <span class="text-sm">Nausea or vomiting</span>
+              </label>
+              <label class="flex items-center gap-2 p-3 bg-white/50 rounded-xl hover:bg-white/80 transition cursor-pointer">
+                <input type="checkbox" name="symptoms" value="Constipation" class="w-5 h-5 text-primary-500">
+                <span class="text-sm">Constipation</span>
+              </label>
+              <label class="flex items-center gap-2 p-3 bg-white/50 rounded-xl hover:bg-white/80 transition cursor-pointer">
+                <input type="checkbox" name="symptoms" value="Diarrhea" class="w-5 h-5 text-primary-500">
+                <span class="text-sm">Diarrhea</span>
+              </label>
+              <label class="flex items-center gap-2 p-3 bg-white/50 rounded-xl hover:bg-white/80 transition cursor-pointer">
+                <input type="checkbox" name="symptoms" value="Stomach pain" class="w-5 h-5 text-primary-500">
+                <span class="text-sm">Stomach pain or cramps</span>
+              </label>
+              <label class="flex items-center gap-2 p-3 bg-white/50 rounded-xl hover:bg-white/80 transition cursor-pointer">
+                <input type="checkbox" name="symptoms" value="Headache" class="w-5 h-5 text-primary-500">
+                <span class="text-sm">Headache</span>
+              </label>
+              <label class="flex items-center gap-2 p-3 bg-white/50 rounded-xl hover:bg-white/80 transition cursor-pointer">
+                <input type="checkbox" name="symptoms" value="Fatigue" class="w-5 h-5 text-primary-500">
+                <span class="text-sm">Fatigue or weakness</span>
+              </label>
             </div>
           </div>
-          <div class="form-group">
-            <label>Severity</label>
-            <select id="symptomSeverity" class="form-control">
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Severity</label>
+            <select id="symptomSeverity" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary-400 focus:outline-none bg-white/80" required>
               <option value="Mild">Mild</option>
               <option value="Moderate">Moderate</option>
               <option value="Severe">Severe</option>
             </select>
           </div>
-          <div class="form-group">
-            <label>Notes (optional)</label>
-            <textarea id="symptomNotes" rows="3" class="form-control"></textarea>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Additional Notes (Optional)</label>
+            <textarea id="symptomNotes" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary-400 focus:outline-none bg-white/80 resize-none" rows="3" placeholder="Any other details..."></textarea>
           </div>
-          <button type="submit" class="btn btn-primary">
-            <span class="material-icons-round">add_circle</span>
-            <span>Log Symptom</span>
+
+          <button type="submit" class="w-full bg-gradient-to-r from-primary-500 to-primary-600 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl transition">
+            Save Symptoms
           </button>
         </form>
       </div>
 
-      <div class="card">
-        <h3 class="card-title">Symptom History</h3>
-        <div id="symptomList"></div>
-      </div>
-    </div>
-
-    <!-- PROFILE SECTION -->
-    <div data-section="profile" class="hidden">
-      <div class="card">
-        <h3 class="card-title">Profile Information</h3>
-        <div class="profile-info">
-          <p><strong>Name:</strong> <span id="profileName"></span></p>
-          <p><strong>Phone:</strong> <span id="profilePhone"></span></p>
-          <p><strong>Role:</strong> <span id="profileRole"></span></p>
+      <div class="glass-effect rounded-3xl shadow-xl p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">Previous Symptoms 📝</h3>
+        <div id="symptomsList" class="space-y-3">
+          <p class="text-gray-500 text-sm text-center py-4">No symptoms logged yet</p>
         </div>
       </div>
+    </div>
 
-      <div class="card">
-        <h3 class="card-title">Emergency Contacts</h3>
-        <form id="emergencyForm">
-          <div class="form-group">
-            <label>Name</label>
-            <input type="text" id="emergencyName" required class="form-control">
+    <!-- Emergency Tab -->
+    <div id="emergencyTab" class="hidden space-y-4">
+      <div class="glass-effect rounded-3xl shadow-xl p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">Add Emergency Contact 🚨</h3>
+        <form id="emergencyForm" class="space-y-4">
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Contact Name</label>
+            <input type="text" id="emergencyName" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary-400 focus:outline-none bg-white/80" placeholder="e.g. Dr. Sharma" required>
           </div>
-          <div class="form-group">
-            <label>Phone</label>
-            <input type="tel" id="emergencyPhone" required class="form-control">
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
+            <input type="tel" id="emergencyPhone" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary-400 focus:outline-none bg-white/80" placeholder="+91 9876543210" required>
           </div>
-          <div class="form-group">
-            <label>Relation</label>
-            <input type="text" id="emergencyRelation" required class="form-control">
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Relation</label>
+            <select id="emergencyRelation" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary-400 focus:outline-none bg-white/80">
+              <option value="Doctor">Doctor</option>
+              <option value="Family">Family Member</option>
+              <option value="Friend">Friend</option>
+              <option value="Hospital">Hospital</option>
+              <option value="Other">Other</option>
+            </select>
           </div>
-          <button type="submit" class="btn btn-primary">
-            <span class="material-icons-round">add_circle</span>
-            <span>Add Contact</span>
+
+          <button type="submit" class="w-full bg-gradient-to-r from-primary-500 to-primary-600 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl transition">
+            Add Contact
           </button>
         </form>
-        <div id="emergencyList" style="margin-top: 20px;"></div>
+      </div>
+
+      <div class="glass-effect rounded-3xl shadow-xl p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">My Emergency Contacts 📞</h3>
+        <div id="emergencyList" class="space-y-3">
+          <p class="text-gray-500 text-sm text-center py-4">No emergency contacts yet</p>
+        </div>
       </div>
     </div>
 
-    <!-- BOTTOM NAV -->
-    <nav class="bottom-nav">
-      <button class="nav-item active" data-target="home">
-        <span class="material-icons-round">home</span>
-        <span>Home</span>
-      </button>
-      <button class="nav-item" data-target="history">
-        <span class="material-icons-round">history</span>
-        <span>History</span>
-      </button>
-      <button class="nav-item" data-target="symptoms">
-        <span class="material-icons-round">healing</span>
-        <span>Symptoms</span>
-      </button>
-      <button class="nav-item" data-target="profile">
-        <span class="material-icons-round">person</span>
-        <span>Profile</span>
-      </button>
-    </nav>
   </div>
 
+  <!-- Bottom Navigation -->
+  <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 safe-area-bottom">
+    <div class="relative flex justify-around items-center max-w-md mx-auto">
+      <div id="tabIndicator" class="absolute h-1 bg-primary-500 rounded-full top-0 transition-all duration-300"></div>
+      
+      <button class="nav-btn flex flex-col items-center gap-1 p-2 rounded-xl transition active text-primary-600 bg-primary-50" data-tab="dashboard">
+        <span class="material-icons-round text-2xl">dashboard</span>
+        <span class="text-xs font-medium">Dashboard</span>
+      </button>
+      
+      <button class="nav-btn flex flex-col items-center gap-1 p-2 rounded-xl transition text-gray-600" data-tab="history">
+        <span class="material-icons-round text-2xl">history</span>
+        <span class="text-xs font-medium">History</span>
+      </button>
+      
+      <button class="nav-btn flex flex-col items-center gap-1 p-2 rounded-xl transition text-gray-600" data-tab="symptoms">
+        <span class="material-icons-round text-2xl">medical_services</span>
+        <span class="text-xs font-medium">Symptoms</span>
+      </button>
+      
+      <button class="nav-btn flex flex-col items-center gap-1 p-2 rounded-xl transition text-gray-600" data-tab="emergency">
+        <span class="material-icons-round text-2xl">emergency</span>
+        <span class="text-xs font-medium">Emergency</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Firebase CDN (IMPORTANT!) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  
+  <!-- Your Scripts -->
+  <script src="firebase-config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

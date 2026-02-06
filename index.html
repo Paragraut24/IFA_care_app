@@ -1,63 +1,95 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IFA Care - Login</title>
-  <link rel="stylesheet" href="styles.css">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Material+Icons+Round" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#e0f7fa', 100: '#b2ebf2', 200: '#80deea', 300: '#4dd0e1',
+              400: '#26c6da', 500: '#00bcd4', 600: '#00acc1', 700: '#0097a7',
+              800: '#00838f', 900: '#006064',
+            },
+          },
+        },
+      },
+    }
+  </script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .glass-effect { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(20px); }
+    .gradient-bg { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+  </style>
 </head>
-<body>
-  <div class="container login-container">
-    <div class="login-header">
-      <div class="logo-container">
-        <span class="logo-icon">🤰</span>
+<body class="min-h-screen gradient-bg flex items-center justify-center p-4">
+  
+  <!-- Language Selector -->
+  <div class="fixed top-4 right-4 z-50">
+    <button id="langBtn" class="glass-effect rounded-full p-3 shadow-lg hover:scale-105 transition">
+      <span class="material-icons-round text-primary-700">language</span>
+    </button>
+  </div>
+
+  <!-- Main Container -->
+  <div class="w-full max-w-md">
+    
+    <!-- Logo -->
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-primary-400 to-primary-600 rounded-3xl shadow-2xl mb-4">
+        <span class="text-5xl">🤰</span>
       </div>
-      <h1 class="app-title">Welcome</h1>
-      <p class="app-subtitle">Iron & Folic Acid Care</p>
+      <h1 class="text-4xl font-bold text-white mb-2">Welcome</h1>
+      <p class="text-primary-50 text-lg">Iron & Folic Acid Care</p>
     </div>
 
-    <button id="themeToggle" class="theme-toggle">
-      <span class="material-icons-round">dark_mode</span>
-    </button>
+    <!-- Login Card -->
+    <div class="glass-effect rounded-3xl shadow-2xl p-8">
+      <h2 class="text-2xl font-bold text-gray-800 mb-6">Let's care for you & baby</h2>
 
-    <div class="card">
-      <h2 class="card-title">Let's care for you & baby</h2>
-      <p class="card-subtitle">Track IFA tablets, symptoms, diet and doctor visits in one gentle space.</p>
-
-      <div class="role-selection">
-        <p class="role-label">I AM A</p>
-        <div class="role-buttons">
-          <button type="button" id="rolePatientBtn" class="role-btn active">
-            <span class="material-icons-round">pregnant_woman</span>
-            <span>Patient</span>
+      <!-- Role Selection -->
+      <div class="mb-6">
+        <p class="text-xs font-semibold text-gray-500 uppercase mb-3">I am a</p>
+        <div class="grid grid-cols-3 gap-3">
+          <button type="button" id="rolePatientBtn" class="role-btn flex flex-col items-center gap-2 p-4 rounded-2xl border-2 bg-primary-500 text-white shadow-lg active">
+            <span class="material-icons-round text-3xl">pregnant_woman</span>
+            <span class="text-xs font-semibold">Patient</span>
           </button>
-          <button type="button" id="roleWorkerBtn" class="role-btn">
-            <span class="material-icons-round">medical_services</span>
-            <span>Worker</span>
+          <button type="button" id="roleWorkerBtn" class="role-btn flex flex-col items-center gap-2 p-4 rounded-2xl border-2 bg-white/50 hover:bg-white transition">
+            <span class="material-icons-round text-3xl text-primary-600">medical_services</span>
+            <span class="text-xs font-semibold">Worker</span>
           </button>
-          <button type="button" id="roleAdminBtn" class="role-btn">
-            <span class="material-icons-round">admin_panel_settings</span>
-            <span>Admin</span>
+          <button type="button" id="roleAdminBtn" class="role-btn flex flex-col items-center gap-2 p-4 rounded-2xl border-2 bg-white/50 hover:bg-white transition">
+            <span class="material-icons-round text-3xl text-primary-600">admin_panel_settings</span>
+            <span class="text-xs font-semibold">Admin</span>
           </button>
         </div>
       </div>
 
-      <form id="loginForm" class="login-form">
-        <div class="form-group">
-          <label for="loginName">Full Name</label>
-          <input type="text" id="loginName" placeholder="e.g. Priya Sharma" required autocomplete="name">
+      <!-- Login Form -->
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
+          <input type="text" id="loginName" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary-400 focus:outline-none bg-white/80" placeholder="e.g. Priya Sharma" required>
         </div>
 
-        <div class="form-group">
-          <label for="loginPhone">Mobile Number</label>
-          <input type="tel" id="loginPhone" placeholder="+91 9876543210" required autocomplete="tel">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Mobile Number</label>
+          <input type="tel" id="loginPhone" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary-400 focus:outline-none bg-white/80" placeholder="+91 9876543210" pattern="[0-9]{10,}" required>
         </div>
 
-        <!-- Area/Location Field (shown for new patients and workers) -->
-        <div class="form-group" id="areaGroup">
-          <label for="loginArea">Area / Location</label>
-          <select id="loginArea" class="form-control">
+        <div id="areaGroup">
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Area / Location</label>
+          <select id="loginArea" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary-400 focus:outline-none bg-white/80" required>
             <option value="">Select your area</option>
             <option value="Area A">Area A - North Zone</option>
             <option value="Area B">Area B - South Zone</option>
@@ -67,23 +99,27 @@
           </select>
         </div>
 
-        <div class="form-group">
-          <label for="loginPassword">Password</label>
-          <input type="password" id="loginPassword" placeholder="Minimum 4 characters" minlength="4" required autocomplete="current-password">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+          <input type="password" id="loginPassword" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary-400 focus:outline-none bg-white/80" placeholder="Minimum 4 characters" minlength="4" required>
         </div>
 
-        <div id="loginMessage" class="login-message" style="display: none;"></div>
+        <div id="loginMessage" class="hidden"></div>
 
-        <button type="submit" class="btn btn-primary btn-large">
+        <button type="submit" class="w-full bg-gradient-to-r from-primary-500 to-primary-600 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2">
           <span class="material-icons-round">favorite</span>
-          <span id="loginBtnText">Continue safely</span>
+          <span>Continue safely</span>
         </button>
-
-        <p class="form-footer">First time? We'll create your account automatically. Your data is secure with localStorage.</p>
       </form>
     </div>
   </div>
 
+  <!-- Firebase CDN -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  
+  <!-- Your Scripts -->
+  <script src="firebase-config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
